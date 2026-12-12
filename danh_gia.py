@@ -50,6 +50,8 @@ def bien_doi_affine(rgb, goc=0.0, ti_le=1.0, dx=0.0, dy=0.0):
     return cv2.warpAffine(rgb, M, (XL.CANH_ANH, XL.CANH_ANH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
 
 
+
+
 def bien_doi(rgb, kieu):
     """
     - File: danh_gia.py. Dùng để: tạo một biến thể của ảnh theo kiểu cho trước.
@@ -81,6 +83,8 @@ def bien_doi(rgb, kieu):
     raise ValueError(kieu)
 
 
+
+
 def vector_bien_the(tham_so):
     """
     - File: danh_gia.py. Dùng để: tạo 8 biến thể của một ảnh và tính vector của từng biến thể.
@@ -102,6 +106,8 @@ def vector_bien_the(tham_so):
         v = TR.trich_vector(kq["rgb"], kq["xam"], kq["moc"]) if kq["dat"] else None
         kq_ds.append((ma, kieu, kq["dat"], kq["ly_do"], v))
     return kq_ds
+
+
 
 
 def chay():
@@ -137,6 +143,8 @@ def chay():
                 hang = 1 + int((D < D[vi_tri[ma]]).sum())
             w.writerow([ma, kieu, int(dat), ly_do, hang])
     tong_ket()
+
+
 
 
 def tong_ket():

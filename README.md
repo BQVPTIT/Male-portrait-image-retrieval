@@ -23,6 +23,12 @@ models/             shape_predictor_68_face_landmarks.dat (mô hình 68 điểm 
 bao_cao/            đề bài (.xlsx) và 2 báo cáo đã nộp (.pdf)
 ```
 
+## Tải dữ liệu
+
+Trang web GitHub chỉ hiển thị tối đa 1000 tệp trong một thư mục, nên khi xem trên web sẽ không thấy hết ảnh trong `data/anh256/`.
+Tải thư mục `data` mới nhất, có đủ 1005 ảnh thu thập ban đầu, tại đây:
+https://drive.google.com/drive/folders/1qsXiGcpVe2GZKg1e-i1tyX50rbgoCghH?usp=sharing
+
 ## Cài đặt (máy mới)
 
 1. Python 3.10, tạo môi trường ảo: `python -m venv venv310`, rồi `venv310\Scripts\activate`.

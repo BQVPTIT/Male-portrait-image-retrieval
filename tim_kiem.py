@@ -40,6 +40,8 @@ def doc_vector_csdl():
         con.close()
 
 
+
+
 def tinh_min_max(X):
     """
     - File: tim_kiem.py. Dùng để: tính min, max của từng đặc trưng và lưu lại (chạy một lần).
@@ -55,6 +57,8 @@ def tinh_min_max(X):
     return mn, mx
 
 
+
+
 def doc_min_max():
     """
     - File: tim_kiem.py. Dùng để: đọc lại min, max đã lưu của 39 đặc trưng.
@@ -68,6 +72,8 @@ def doc_min_max():
     return CSDL.doc_min_max()
 
 
+
+
 def doc_trong_so():
     """
     - File: tim_kiem.py. Dùng để: lấy trọng số của 3 bộ thuộc tính.
@@ -78,6 +84,8 @@ def doc_trong_so():
     - Cách khác: đã thử màu 0,5 và tìm 2 tầng, không tốt hơn rõ rệt (BC2 mục 4.1).
     """
     return dict(TRONG_SO)
+
+
 
 
 def chuan_hoa(X, mn, mx):
@@ -96,6 +104,8 @@ def chuan_hoa(X, mn, mx):
     return np.clip(x_moi, 0.0, 1.0)                  # kẹp về [0; 1]
 
 
+
+
 def khoang_cach(q, Xn, trong_so):
     """
     - File: tim_kiem.py. Dùng để: tính khoảng cách từ ảnh truy vấn tới từng ảnh trong CSDL.
@@ -112,6 +122,8 @@ def khoang_cach(q, Xn, trong_so):
         d_bo[ten] = np.sqrt((hieu ** 2).sum(axis=1)) / np.sqrt(so_chieu)
     D = sum(trong_so[ten] * d_bo[ten] for ten in TR.BO)
     return D, d_bo
+
+
 
 
 def xep_hang(v, bo_qua=None, trong_so=None):
@@ -138,6 +150,8 @@ def xep_hang(v, bo_qua=None, trong_so=None):
                 top=top, con_lai=con_lai)
 
 
+
+
 def tim_theo_vector(v, bo_qua=None):
     """
     - File: tim_kiem.py. Dùng để: lấy 5 ảnh giống nhất với một vector đặc trưng gốc.
@@ -155,6 +169,8 @@ def tim_theo_vector(v, bo_qua=None):
                         "D_ket_cau": float(xh["d_bo"]["ket_cau"][i]),
                         "D_mau_sac": float(xh["d_bo"]["mau_sac"][i])})
     return ket_qua
+
+
 
 
 def tim_theo_anh(tep):

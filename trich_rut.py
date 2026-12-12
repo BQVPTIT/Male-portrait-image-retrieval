@@ -65,6 +65,8 @@ def dac_trung_hinh_hoc(moc):
     return [x0, x1, x2, x3, x4]
 
 
+
+
 # ---------------------------------------------------------------- các vùng trên mặt
 def vung_cam(moc):
     """
@@ -76,6 +78,8 @@ def vung_cam(moc):
     - Cách khác: hình chữ nhật bao quanh miệng, đơn giản hơn nhưng lẫn má và nền.
     """
     return XL.mat_na_da_giac(moc[[33, 54, 12, 8, 4, 48]])
+
+
 
 
 def vung_long_may(moc):
@@ -98,6 +102,8 @@ def vung_long_may(moc):
     return vung
 
 
+
+
 def vung_da(moc):
     """
     - File: trich_rut.py. Dùng để: tạo mặt nạ vùng da để tính màu.
@@ -114,6 +120,8 @@ def vung_da(moc):
     dinh = moc[17:27, 1].min()                   # đỉnh cao nhất của hai lông mày
     tran = (xs >= moc[19, 0]) & (xs <= moc[24, 0]) & (ys >= dinh - 0.45 * d) & (ys <= dinh - 0.10 * d)
     return ma | tran
+
+
 
 
 # ---------------------------------------------------------------- kết cấu
@@ -147,6 +155,8 @@ def dac_trung_ket_cau(xam, moc, co_du_lieu):
     return [lbp_cam, long_may]
 
 
+
+
 # ---------------------------------------------------------------- màu sắc
 def o_hs(h, s):
     """
@@ -161,6 +171,8 @@ def o_hs(h, s):
     o_h = np.where(h >= 330.0, 0, np.clip(o_h, 0, SO_O_H - 1))
     o_s = np.clip(np.floor(s * SO_O_S).astype(int), 0, SO_O_S - 1)
     return o_h, o_s
+
+
 
 
 def dac_trung_mau(rgb, moc, co_du_lieu):
@@ -180,6 +192,8 @@ def dac_trung_mau(rgb, moc, co_du_lieu):
     return list(dem / max(dem.sum(), 1.0))                                                 # n_k / N
 
 
+
+
 # ---------------------------------------------------------------- ghép vector
 def trich_vector(rgb, xam, moc):
     """
@@ -197,6 +211,8 @@ def trich_vector(rgb, xam, moc):
     return np.array(v, dtype=np.float64)
 
 
+
+
 def doc_anh_da_xu_ly(ma):
     """
     - File: trich_rut.py. Dùng để: đọc ảnh đã tiền xử lý của một mã ảnh để XEM, vẽ hình.
@@ -208,6 +224,8 @@ def doc_anh_da_xu_ly(ma):
     """
     rgb = cv2.imread(os.path.join(XL.THU_MUC_DA_CAN_CHINH, ma + ".jpg"), cv2.IMREAD_COLOR)[:, :, ::-1]
     return rgb, np.round(XL.chuyen_xam(rgb)).astype(np.uint8)
+
+
 
 
 def doc_diem_moc():
@@ -222,6 +240,8 @@ def doc_diem_moc():
     with open(XL.TEP_DIEM_MOC, newline="") as f:
         ds_dong = list(csv.reader(f))[1:]           # bỏ dòng tiêu đề
     return {r[0]: np.array(r[1:], dtype=np.float64).reshape(68, 2) for r in ds_dong}
+
+
 
 
 def chay():

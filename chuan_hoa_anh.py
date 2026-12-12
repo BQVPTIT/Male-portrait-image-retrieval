@@ -57,6 +57,8 @@ def doc_anh(tep):
     return anh[:, :, 2::-1].copy()                 # BGR -> RGB
 
 
+
+
 def ve_256(rgb):
     """
     - File: chuan_hoa_anh.py. Dùng để: đưa ảnh bất kỳ về đúng 256 x 256.
@@ -76,6 +78,8 @@ def ve_256(rgb):
     toa_do = np.minimum((np.arange(XL.CANH_ANH) + 0.5) * n / XL.CANH_ANH - 0.5, n - 1.001).clip(0)
     ys, xs = np.meshgrid(toa_do, toa_do, indexing="ij")
     return np.clip(np.round(XL.noi_suy_song_tuyen(vuong, xs, ys)), 0, 255).astype(np.uint8)
+
+
 
 
 def chuan_hoa_mot(tep_vao, thu_muc_ra):
@@ -100,6 +104,8 @@ def chuan_hoa_mot(tep_vao, thu_muc_ra):
         return False, "khong ghi duoc JPG"
     bo_dem.tofile(tep_ra)
     return True, tep_ra
+
+
 
 
 def chay(vao, thu_muc_ra):

@@ -68,6 +68,8 @@ def ket_noi(tep_csdl=XL.TEP_CSDL):
     return con
 
 
+
+
 def duong_dan_day_du(duong_dan):
     """
     - File: csdl.py. Dùng để: đổi đường dẫn lưu trong bảng anh thành đường dẫn đầy đủ.
@@ -78,6 +80,8 @@ def duong_dan_day_du(duong_dan):
     - Cách khác: lưu đường dẫn tuyệt đối (hỏng khi chuyển máy).
     """
     return os.path.join(XL.THU_MUC_GOC, *duong_dan.split("/"))
+
+
 
 
 # ---------------------------------------------------------------- tạo và nạp CSDL
@@ -94,6 +98,8 @@ def doc_tep_dac_trung():
         ds_dong = list(csv.reader(f))
     assert ds_dong[0] == ["ma_anh"] + TR.TEN_COT, "dac_trung.csv khong dung thu tu TEN_COT"
     return [r[0] for r in ds_dong[1:]], np.array([r[1:] for r in ds_dong[1:]], dtype=np.float64)
+
+
 
 
 def tao_csdl(tep_csdl=XL.TEP_CSDL):
@@ -150,6 +156,8 @@ def doc_dac_trung(con):
     return [r[0] for r in ds_dong], np.array([r[1:] for r in ds_dong], dtype=np.float64)
 
 
+
+
 def doc_min_max():
     """
     - File: csdl.py. Dùng để: đọc min, max đã lưu của 39 đặc trưng.
@@ -164,6 +172,8 @@ def doc_min_max():
         p = json.load(f)
     assert p["ten"] == TR.TEN_COT, "min_max.json khong dung thu tu TEN_COT"
     return np.array(p["min"], dtype=np.float64), np.array(p["max"], dtype=np.float64)
+
+
 
 
 def doc_thuoc_tinh():
@@ -181,6 +191,8 @@ def doc_thuoc_tinh():
                  ma_bo=next(b for b, vt in TR.BO.items() if vt.start <= j < vt.stop),
                  vai_tro=TR.VAI_TRO[j], gia_tri_min=mn[j], gia_tri_max=mx[j])
             for j, ten in enumerate(TR.TEN_COT)]
+
+
 
 
 def doc_anh(con, ma_anh):
@@ -248,6 +260,8 @@ def kiem_tra(tep_csdl=XL.TEP_CSDL):
            and cot == TR.TEN_COT and min_max_dung and tu_choi)
     print("=> Toan ven:", "DAT" if dat else "KHONG DAT")
     return dat
+
+
 
 
 # ---------------------------------------------------------------- nạp thêm ảnh

@@ -62,6 +62,8 @@ def danh_so_anh(thu_muc_nguon):
     return len(ds_tep)
 
 
+
+
 def thu_nho_khoi(anh, k):
     """
     - File: tien_xu_ly.py. Dùng để: thu nhỏ ảnh k lần (k nguyên).
@@ -77,6 +79,8 @@ def thu_nho_khoi(anh, k):
     h, w = anh.shape[0] // k * k, anh.shape[1] // k * k
     # reshape thành (h/k, k, w/k, k, kênh) rồi lấy trung bình theo 2 trục k -> mỗi khối k x k thành 1 điểm
     return anh[:h, :w].astype(np.float64).reshape(h // k, k, w // k, k, -1).mean(axis=(1, 3))
+
+
 
 
 def lam_vuong(tep, tep_ra):
@@ -118,6 +122,8 @@ def lam_vuong(tep, tep_ra):
     return True, ""
 
 
+
+
 # ---------------------------------------------------------------- B1
 def la_jpg(tep):
     """
@@ -133,6 +139,8 @@ def la_jpg(tep):
             return f.read(3) == b"\xff\xd8\xff"
     except OSError:
         return False
+
+
 
 
 def doc_rgb(tep):
@@ -154,6 +162,8 @@ def doc_rgb(tep):
     if bgr.ndim != 3 or bgr.shape[2] != 3:
         return bgr                      # trả về để bước kiểm tra báo "sai số kênh"
     return bgr[:, :, ::-1].copy()       # B, G, R -> R, G, B
+
+
 
 
 # ---------------------------------------------------------------- B4
@@ -182,6 +192,8 @@ def tim_diem_moc(xam_u8):
     return 1, (r.left(), r.top(), r.right(), r.bottom()), moc, float(diem[i])
 
 
+
+
 def lech_diem_moc(xam, moc):
     """
     - File: tien_xu_ly.py. Dùng để: đo độ ổn định của 68 điểm mốc (kiểm tra ở bước 4).
@@ -203,6 +215,8 @@ def lech_diem_moc(xam, moc):
     return float(np.mean(np.sqrt(((moc - q) ** 2).sum(axis=1))) / d_mat)
 
 
+
+
 # ---------------------------------------------------------------- B6
 def mat_na_khuon_mat(moc):
     """
@@ -219,6 +233,8 @@ def mat_na_khuon_mat(moc):
     tran = moc[26:16:-1].copy()         # điểm 26, 25, ..., 17
     tran[:, 1] -= 0.6 * d_mat           # dịch lên trên (y giảm)
     return XL.mat_na_da_giac(np.vstack([moc[0:17], tran]))
+
+
 
 
 # ---------------------------------------------------------------- xử lý 1 ảnh
@@ -297,6 +313,8 @@ def xu_ly_mot_anh(tep, giu_trung_gian=False):
 
     kq.update(dat=True, rgb=rgb, xam=xam, moc=moc)
     return kq
+
+
 
 
 # ---------------------------------------------------------------- chạy cả bộ

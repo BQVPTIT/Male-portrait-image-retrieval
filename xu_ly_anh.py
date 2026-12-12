@@ -47,6 +47,8 @@ def chuyen_xam(rgb):
     return 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
 
 
+
+
 # ---------------------------------------------------------------- độ nét
 def loc_laplace(xam):
     """
@@ -64,6 +66,8 @@ def loc_laplace(xam):
     return tren + trai + phai + duoi - 4.0 * tam
 
 
+
+
 def phuong_sai_laplace(xam):
     """
     - File: xu_ly_anh.py. Dùng để: đo độ nét của ảnh (bước 3 tiền xử lý).
@@ -75,6 +79,8 @@ def phuong_sai_laplace(xam):
     """
     L = loc_laplace(xam)
     return float(np.mean((L - L.mean()) ** 2))
+
+
 
 
 # ---------------------------------------------------------------- nội suy, xoay
@@ -106,6 +112,8 @@ def noi_suy_song_tuyen(anh, xs, ys, nen=255.0):
     return np.where(trong, f, nen)
 
 
+
+
 def can_chinh_diem(moc, theta, s, m):
     """
     - File: xu_ly_anh.py. Dùng để: đưa 68 điểm mốc theo phép căn chỉnh (bước 5).
@@ -125,6 +133,8 @@ def can_chinh_diem(moc, theta, s, m):
     return np.stack([x_moi, y_moi], axis=1)
 
 
+
+
 def can_chinh_anh(anh, theta, s, m, nen=255.0):
     """
     - File: xu_ly_anh.py. Dùng để: xoay, co giãn, dịch cả bức ảnh (bước 5 căn chỉnh).
@@ -140,6 +150,8 @@ def can_chinh_anh(anh, theta, s, m, nen=255.0):
     x_goc = (c * (xs - MAT_X) - si * (ys - MAT_Y)) / s + m[0]
     y_goc = (si * (xs - MAT_X) + c * (ys - MAT_Y)) / s + m[1]
     return noi_suy_song_tuyen(anh, x_goc, y_goc, nen)
+
+
 
 
 # ---------------------------------------------------------------- tô đa giác
@@ -168,6 +180,8 @@ def mat_na_da_giac(moc, kich_thuoc=(CANH_ANH, CANH_ANH)):
     return trong
 
 
+
+
 # ---------------------------------------------------------------- RGB -> HSV
 def rgb_sang_hsv(rgb):
     """
@@ -190,6 +204,8 @@ def rgb_sang_hsv(rgb):
     h = np.where(delta == 0, 0.0, 60.0 * h)
     s = np.where(mx == 0, 0.0, delta / np.where(mx == 0, 1.0, mx))
     return h, s, mx
+
+
 
 
 # ---------------------------------------------------------------- LBP
@@ -218,6 +234,8 @@ def ma_lbp(xam):
     return ket_qua
 
 
+
+
 # ---------------------------------------------------------------- ngưỡng Otsu
 def nguong_otsu(gia_tri):
     """
@@ -243,6 +261,8 @@ def nguong_otsu(gia_tri):
     return int(np.argmax(sigma_b))
 
 
+
+
 # ---------------------------------------------------------------- khoảng cách
 def khoang_cach_diem(p, q):
     """
@@ -255,6 +275,8 @@ def khoang_cach_diem(p, q):
       thuộc hướng của đoạn thẳng.
     """
     return float(np.sqrt((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2))
+
+
 
 
 def tam_hai_mat(moc):
