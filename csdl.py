@@ -223,7 +223,7 @@ CAU_KIEM_TRA = [
 
 def kiem_tra(tep_csdl=XL.TEP_CSDL):
     """
-    - File: csdl.py. Dùng để: kiểm tra toàn vẹn CSDL sau khi nạp (Bảng 3.6, Báo cáo 2).
+    - File: csdl.py. Dùng để: kiểm tra toàn vẹn CSDL sau khi nạp (Bảng 3.4, Báo cáo 2).
     - Dựa trên: các câu lệnh SQL trong CAU_KIEM_TRA và 3 phép thử thêm
       + số ảnh bằng số vector, không có ảnh thiếu vector hay vector mồ côi (LEFT JOIN)
       + 39 cột đúng tên; min, max đã lưu bằng SELECT MIN(), MAX()

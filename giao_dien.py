@@ -961,6 +961,17 @@ class UngDung:
                  "  ·  D_kc = " + so(xh["d_bo"]["ket_cau"][i]) +
                  "  ·  D_ms = " + so(xh["d_bo"]["mau_sac"][i])).pack(anchor="w")
 
+        # bước 7 (Báo cáo 2, Phần 4 mục 1.4): đặc trưng gần nhất, lệch nhất theo |q' - x'| trong X2 - X6;
+        # màu da: tỉ lệ điểm da của hai ảnh ở bin lớn nhất của ảnh truy vấn
+        lech = np.abs(q - x)[2:7]
+        gan, xa = 2 + int(np.argmin(lech)), 2 + int(np.argmax(lech))
+        o_da = int(np.argmax(v[7:]))
+        self.chu(t, f"Gần nhất: X{gan} · {self.tt[gan]['ten_dac_trung']}     |     "
+                    f"Lệch nhất: X{xa} · {self.tt[xa]['ten_dac_trung']}     |     "
+                    f"Màu da ô H{o_da // TR.SO_O_S} - S{o_da % TR.SO_O_S}: "
+                    f"{so(100 * v[7 + o_da], 1)}% và {so(100 * xg[7 + o_da], 1)}%",
+                 font=F_DAM, wraplength=rong).pack(fill="x", pady=(8, 0))
+
         # 4 phần so sánh xếp lưới 2 cột: ① ② ở hàng trên, ③ ④ ở hàng dưới
         luoi = tk.Frame(trong, bg=NEN)
         luoi.pack(fill="x", padx=DEM, pady=(DEM, 0))
