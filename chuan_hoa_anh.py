@@ -36,12 +36,9 @@ DUOI_DOC = (".jpg", ".jpeg", ".png", ".bmp", ".webp", ".tif", ".tiff", ".jfif")
 def doc_anh(tep):
     """
     - File: chuan_hoa_anh.py. Dùng để: đọc ảnh mọi định dạng thành ma trận RGB 3 kênh.
-    - Dựa trên: giải nén bằng OpenCV qua bộ đệm byte (chạy được với đường dẫn tiếng Việt)
-      + ảnh 16 bit: chia 257 về 8 bit
-      + ảnh xám 1 kênh: nhân thành 3 kênh R = G = B
-      + ảnh có kênh trong suốt A: trộn lên nền trắng, C = A*C_ảnh + (1 - A)*255
-    - Ứng dụng: nhận cả PNG, BMP, WEBP, TIFF, không chỉ JPG.
-    - Cách khác: thư viện Pillow.
+    - Dựa trên: cv2.imdecode, chuẩn hóa ảnh 16-bit, ảnh xám 1 kênh và trộn kênh Alpha nền trắng.
+    - Ứng dụng: hỗ trợ đọc nhiều định dạng (PNG, BMP, WEBP, TIFF...) ngoài JPG.
+    - Cách khác: dùng thư viện Pillow.
     """
     bo_dem = np.fromfile(tep, dtype=np.uint8)
     anh = cv2.imdecode(bo_dem, cv2.IMREAD_UNCHANGED)
@@ -61,13 +58,10 @@ def doc_anh(tep):
 
 def ve_256(rgb):
     """
-    - File: chuan_hoa_anh.py. Dùng để: đưa ảnh bất kỳ về đúng 256 x 256.
-    - Dựa trên: cắt vuông rồi thu nhỏ
-      + cắt hình vuông ở giữa ảnh, cạnh = cạnh ngắn (mặt nằm giữa ảnh nên không bị cắt)
-      + thu nhỏ khối k x k (k = cạnh / 256), phần lẻ dùng nội suy song tuyến tính
-      + cắt chứ không co giãn hai chiều khác nhau, nên khuôn mặt không bị méo
-    - Ứng dụng: quy cách cỡ ảnh mà bước 1 tiền xử lý kiểm tra.
-    - Cách khác: cắt quanh khuôn mặt (tien_xu_ly.lam_vuong).
+    - File: chuan_hoa_anh.py. Dùng để: đưa ảnh về đúng kích thước 256 x 256.
+    - Dựa trên: cắt vuông giữa ảnh theo cạnh ngắn, thu nhỏ khối k x k và nội suy song tuyến tính.
+    - Ứng dụng: chuẩn hóa cỡ ảnh không làm méo mặt trước bước kiểm tra B1.
+    - Cách khác: cắt vuông quanh khuôn mặt (tien_xu_ly.lam_vuong).
     """
     h, w = rgb.shape[:2]
     a = min(h, w)
@@ -84,14 +78,10 @@ def ve_256(rgb):
 
 def chuan_hoa_mot(tep_vao, thu_muc_ra):
     """
-    - File: chuan_hoa_anh.py. Dùng để: chuẩn hóa một tệp ảnh và ghi ra JPG.
-    - Dựa trên: doc_anh -> ve_256 -> ghi JPG chất lượng 95
-      + tên giữ nguyên, đổi đuôi thành .jpg
-      + OpenCV ghi theo thứ tự kênh B, G, R nên đảo kênh trước khi ghi
-      + trả về (True, đường dẫn ra) hoặc (False, lý do)
-    - Ứng dụng: đưa ảnh thu thập thêm hoặc ảnh truy vấn về đúng quy cách JPG 256 x 256
-      trước 6 bước tiền xử lý.
-    - Cách khác: chuyển đổi thủ công bằng phần mềm chỉnh ảnh.
+    - File: chuan_hoa_anh.py. Dùng để: chuẩn hóa một ảnh và lưu thành tệp JPG 256 x 256.
+    - Dựa trên: gọi doc_anh -> ve_256 -> mã hóa JPG chất lượng 95 (đảo kênh RGB -> BGR).
+    - Ứng dụng: chuyển ảnh thu thập mới hoặc ảnh truy vấn về đúng quy cách đầu vào.
+    - Cách khác: chuyển đổi thủ công bằng phần mềm sửa ảnh.
     """
     rgb = doc_anh(tep_vao)
     if rgb is None:
@@ -110,13 +100,10 @@ def chuan_hoa_mot(tep_vao, thu_muc_ra):
 
 def chay(vao, thu_muc_ra):
     """
-    - File: chuan_hoa_anh.py. Dùng để: chuẩn hóa một ảnh hoặc cả một thư mục ảnh.
-    - Dựa trên: duyệt mọi tệp có đuôi ảnh phổ biến (DUOI_DOC)
-      + gọi chuan_hoa_mot cho từng tệp
-      + in OK hoặc LOI kèm lý do, cuối cùng in tổng số ảnh đạt
-    - Ứng dụng: chạy bằng lệnh python chuan_hoa_anh.py <vào> <thư mục ra>; tệp hỏng chỉ báo lỗi,
-      không làm dừng cả lượt.
-    - Cách khác: chuẩn hóa từng ảnh bằng tay.
+    - File: chuan_hoa_anh.py. Dùng để: chuẩn hóa hàng loạt một tệp hoặc cả thư mục ảnh.
+    - Dựa trên: lọc tệp theo DUOI_DOC, gọi chuan_hoa_mot từng ảnh và in kết quả OK/LOI.
+    - Ứng dụng: chạy qua CLI cho cả thư mục mà không bị dừng bởi một tệp lỗi.
+    - Cách khác: xử lý thủ công từng ảnh.
     """
     os.makedirs(thu_muc_ra, exist_ok=True)
     if os.path.isdir(vao):

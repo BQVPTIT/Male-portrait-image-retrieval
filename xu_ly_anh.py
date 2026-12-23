@@ -36,12 +36,10 @@ MAT_Y = 100.0         # ... và ở hàng 100, để trán (phía trên) và c�
 # ---------------------------------------------------------------- ảnh xám
 def chuyen_xam(rgb):
     """
-    - File: xu_ly_anh.py. Dùng để: chuyển ảnh màu thành ảnh xám (bước 2 tiền xử lý).
-    - Dựa trên: công thức độ sáng theo cảm nhận của mắt người
-      + Y = 0,299*R + 0,587*G + 0,114*B, tổng ba trọng số bằng 1 nên Y vẫn trong [0; 255]
-      + mắt nhạy nhất với màu lục nên G có trọng số lớn nhất
-    - Ứng dụng: độ nét, dò mặt, LBP chỉ cần độ sáng, không cần màu.
-    - Cách khác: lấy trung bình (R + G + B) / 3, đơn giản hơn nhưng sai cảm nhận.
+    - File: xu_ly_anh.py. Dùng để: chuyển ảnh RGB sang ảnh xám (B2).
+    - Dựa trên: công thức độ sáng Y = 0,299*R + 0,587*G + 0,114*B (ưu tiên kênh G).
+    - Ứng dụng: dùng cho đo độ nét, dò mặt và LBP.
+    - Cách khác: trung bình cộng (R + G + B) / 3.
     """
     rgb = rgb.astype(np.float64)
     return 0.299 * rgb[:, :, 0] + 0.587 * rgb[:, :, 1] + 0.114 * rgb[:, :, 2]
@@ -53,11 +51,9 @@ def chuyen_xam(rgb):
 def loc_laplace(xam):
     """
     - File: xu_ly_anh.py. Dùng để: lọc ảnh xám bằng toán tử Laplace (đạo hàm bậc 2).
-    - Dựa trên: mặt nạ [[0, 1, 0], [1, -4, 1], [0, 1, 0]] (slide XLA5 tr.28–29)
-      + L(x, y) = I(x, y-1) + I(x-1, y) + I(x+1, y) + I(x, y+1) - 4*I(x, y)
-      + vùng phẳng cho L gần 0, biên cạnh cho |L| lớn
-    - Ứng dụng: đầu vào của hàm độ nét phuong_sai_laplace.
-    - Cách khác: toán tử Sobel (đạo hàm bậc 1). Viền 1 pixel bị bỏ vì thiếu lân cận.
+    - Dựa trên: mặt nạ [[0, 1, 0], [1, -4, 1], [0, 1, 0]] (biên có |L| lớn, vùng phẳng gần 0).
+    - Ứng dụng: đầu vào cho hàm đo độ nét phuong_sai_laplace.
+    - Cách khác: toán tử Sobel (đạo hàm bậc 1).
     """
     g = xam.astype(np.float64)
     tam = g[1:-1, 1:-1]                      # các điểm bên trong (bỏ viền 1 pixel)
@@ -70,12 +66,10 @@ def loc_laplace(xam):
 
 def phuong_sai_laplace(xam):
     """
-    - File: xu_ly_anh.py. Dùng để: đo độ nét của ảnh (bước 3 tiền xử lý).
-    - Dựa trên: phương sai của ảnh đã lọc Laplace
-      + Độ nét = (1/N) * tổng (L_i - trung bình L)^2
-      + ảnh nét có nhiều biên sắc nên L dao động mạnh, phương sai lớn
-    - Ứng dụng: loại ảnh mờ, độ nét nhỏ hơn 20 thì không nạp vào CSDL.
-    - Cách khác: đếm số điểm biên sau Sobel, hoặc năng lượng tần số cao (Fourier).
+    - File: xu_ly_anh.py. Dùng để: đo độ nét của ảnh (B3).
+    - Dựa trên: phương sai của ảnh lọc Laplace (ảnh nét có biên sắc nên phương sai lớn).
+    - Ứng dụng: loại ảnh mờ có độ nét < 20 khỏi CSDL.
+    - Cách khác: đếm điểm biên Sobel hoặc năng lượng Fourier.
     """
     L = loc_laplace(xam)
     return float(np.mean((L - L.mean()) ** 2))
@@ -86,13 +80,10 @@ def phuong_sai_laplace(xam):
 # ---------------------------------------------------------------- nội suy, xoay
 def noi_suy_song_tuyen(anh, xs, ys, nen=255.0):
     """
-    - File: xu_ly_anh.py. Dùng để: lấy giá trị ảnh tại tọa độ lẻ (không nguyên).
-    - Dựa trên: nội suy song tuyến tính từ 4 điểm nguyên bao quanh
-      + điểm (x + a, y + b), 0 <= a, b < 1:
-        f = (1-a)(1-b)f(x,y) + a(1-b)f(x+1,y) + (1-a)b f(x,y+1) + ab f(x+1,y+1)
-      + điểm rơi ra ngoài ảnh gán giá trị fill (mặc định trắng 255)
-    - Ứng dụng: xoay, co giãn ảnh khi căn chỉnh, kéo giãn ảnh, thu nhỏ ảnh.
-    - Cách khác: láng giềng gần nhất, nhanh hơn nhưng ảnh bị răng cưa.
+    - File: xu_ly_anh.py. Dùng để: lấy giá trị ảnh tại tọa độ lẻ.
+    - Dựa trên: nội suy song tuyến tính từ 4 điểm nguyên lân cận; ngoài ảnh gán giá trị nen.
+    - Ứng dụng: xoay, co giãn khi căn chỉnh, kéo giãn và thu nhỏ ảnh.
+    - Cách khác: láng giềng gần nhất (nhanh nhưng dễ răng cưa).
     """
     anh = anh.astype(np.float64)
     h, w = anh.shape[:2]
@@ -116,13 +107,10 @@ def noi_suy_song_tuyen(anh, xs, ys, nen=255.0):
 
 def can_chinh_diem(moc, theta, s, m):
     """
-    - File: xu_ly_anh.py. Dùng để: đưa 68 điểm mốc theo phép căn chỉnh (bước 5).
-    - Dựa trên: phép đồng dạng = xoay + co giãn + tịnh tiến
-      + x' = s * ( cos(theta)*(x - mx) + sin(theta)*(y - my)) + MAT_X
-      + y' = s * (-sin(theta)*(x - mx) + cos(theta)*(y - my)) + MAT_Y
-      + theta: góc nghiêng hai mắt, s = 64 / khoảng cách hai mắt, m: trung điểm hai mắt
-    - Ứng dụng: điểm mốc đi cùng ảnh, hai mắt nằm ngang tại (128; 100).
-    - Cách khác: phép biến đổi affine 3 điểm (cv2.getAffineTransform).
+    - File: xu_ly_anh.py. Dùng để: biến đổi 68 điểm mốc theo phép căn chỉnh (B5).
+    - Dựa trên: phép đồng dạng (xoay góc theta, tỉ lệ s = 64/d_mắt, đưa tâm về MAT_X, MAT_Y).
+    - Ứng dụng: cập nhật tọa độ điểm mốc đồng bộ với ảnh đã căn chỉnh.
+    - Cách khác: biến đổi affine 3 điểm (cv2.getAffineTransform).
     """
     moc = np.asarray(moc, dtype=np.float64)
     c, si = np.cos(theta), np.sin(theta)
@@ -137,13 +125,10 @@ def can_chinh_diem(moc, theta, s, m):
 
 def can_chinh_anh(anh, theta, s, m, nen=255.0):
     """
-    - File: xu_ly_anh.py. Dùng để: xoay, co giãn, dịch cả bức ảnh (bước 5 căn chỉnh).
-    - Dựa trên: ánh xạ ngược của can_chinh_diem
-      + với mỗi điểm (x', y') ảnh mới, tìm điểm (x, y) trên ảnh gốc:
-        x = (cos*(x' - MAT_X) - sin*(y' - MAT_Y)) / s + mx
-      + lấy giá trị bằng nội suy song tuyến tính nên ảnh mới không bị lỗ trống
-    - Ứng dụng: mọi khuôn mặt cùng hướng, cùng cỡ, cùng vị trí.
-    - Cách khác: ánh xạ xuôi (đẩy từng điểm sang ảnh mới) để lại lỗ trống.
+    - File: xu_ly_anh.py. Dùng để: xoay, co giãn, dịch ảnh theo hai mắt (B5).
+    - Dựa trên: ánh xạ ngược của can_chinh_diem kết hợp nội suy song tuyến tính.
+    - Ứng dụng: chuẩn hóa mọi khuôn mặt về cùng hướng, cỡ và vị trí.
+    - Cách khác: ánh xạ xuôi (dễ để lại lỗ trống trên ảnh).
     """
     ys, xs = np.mgrid[0:CANH_ANH, 0:CANH_ANH].astype(np.float64)   # lưới tọa độ của ảnh mới
     c, si = np.cos(theta), np.sin(theta)
@@ -157,13 +142,10 @@ def can_chinh_anh(anh, theta, s, m, nen=255.0):
 # ---------------------------------------------------------------- tô đa giác
 def mat_na_da_giac(moc, kich_thuoc=(CANH_ANH, CANH_ANH)):
     """
-    - File: xu_ly_anh.py. Dùng để: xác định điểm ảnh nằm trong một đa giác (True/False).
-    - Dựa trên: quy tắc chẵn – lẻ (ray casting)
-      + từ mỗi điểm kẻ tia ngang sang phải, đếm số cạnh đa giác tia cắt qua
-      + số lần cắt lẻ là trong, chẵn là ngoài
-      + hoành độ giao điểm: x1 + (y - y1)(x2 - x1)/(y2 - y1)
-    - Ứng dụng: mặt nạ lọc nền, vùng cằm – miệng, vùng da hai má.
-    - Cách khác: cv2.fillPoly (thư viện), hoặc quy tắc số vòng quấn.
+    - File: xu_ly_anh.py. Dùng để: tạo mặt nạ True/False cho vùng bên trong đa giác.
+    - Dựa trên: thuật toán ray casting (kẻ tia ngang, đếm số lần cắt cạnh lẻ/chẵn).
+    - Ứng dụng: tạo mặt nạ lọc nền, vùng cằm – miệng và vùng da má.
+    - Cách khác: cv2.fillPoly hoặc quy tắc số vòng quấn.
     """
     moc = np.asarray(moc, dtype=np.float64)
     ys, xs = np.mgrid[0:kich_thuoc[0], 0:kich_thuoc[1]].astype(np.float64)
@@ -185,13 +167,10 @@ def mat_na_da_giac(moc, kich_thuoc=(CANH_ANH, CANH_ANH)):
 # ---------------------------------------------------------------- RGB -> HSV
 def rgb_sang_hsv(rgb):
     """
-    - File: xu_ly_anh.py. Dùng để: đổi màu RGB sang hệ HSV.
-    - Dựa trên: hệ màu HSV tách độ sáng khỏi thông tin màu (slide XLA4 tr.36–40)
-      + V = max, S = (max - min)/max
-      + H = 60*((G-B)/(max-min) mod 6) nếu max là R, cộng 2 nếu max là G, cộng 4 nếu max là B
-      + màu xám (max = min) có H = 0
-    - Ứng dụng: Color Histogram dùng H, S, bỏ V để bớt ảnh hưởng ánh sáng.
-    - Cách khác: hệ Lab, YCbCr, hoặc cv2.cvtColor.
+    - File: xu_ly_anh.py. Dùng để: chuyển hệ màu RGB sang HSV.
+    - Dựa trên: tách kênh màu H (0..360°), độ bão hòa S và độ sáng V = max(R, G, B).
+    - Ứng dụng: tính Color Histogram theo H, S để giảm ảnh hưởng ánh sáng.
+    - Cách khác: hệ Lab, YCbCr hoặc cv2.cvtColor.
     """
     x = rgb.astype(np.float64) / 255.0       # đưa R, G, B về [0; 1]
     r, g, b = x[..., 0], x[..., 1], x[..., 2]
@@ -211,12 +190,10 @@ def rgb_sang_hsv(rgb):
 # ---------------------------------------------------------------- LBP
 def ma_lbp(xam):
     """
-    - File: xu_ly_anh.py. Dùng để: tính mã LBP (mẫu nhị phân cục bộ) cho từng điểm ảnh.
-    - Dựa trên: so sánh điểm tâm với 8 lân cận trong khối 3 x 3
-      + LBP = tổng_{p=0..7} s(g_p - g_c) * 2^p, s(x) = 1 khi x >= 0
-      + p đánh số theo chiều kim đồng hồ từ góc trên trái, mã từ 0 đến 255
-    - Ứng dụng: X5 (phương sai LBP cằm – miệng), X6 (mật độ lông mày).
-    - Cách khác: GLCM, bộ lọc Gabor, LBP bán kính lớn hơn.
+    - File: xu_ly_anh.py. Dùng để: tính mã LBP cho từng điểm ảnh.
+    - Dựa trên: so sánh điểm tâm với 8 lân cận 3x3, ghép 8 bit thành mã 0..255.
+    - Ứng dụng: tính X5 (phương sai LBP cằm – miệng) và X6 (mật độ lông mày).
+    - Cách khác: GLCM, bộ lọc Gabor hoặc LBP bán kính lớn hơn.
     """
     g = xam.astype(np.float64)
     tam = g[1:-1, 1:-1]
@@ -239,13 +216,10 @@ def ma_lbp(xam):
 # ---------------------------------------------------------------- ngưỡng Otsu
 def nguong_otsu(gia_tri):
     """
-    - File: xu_ly_anh.py. Dùng để: tìm ngưỡng tự động chia điểm ảnh thành tối và sáng.
-    - Dựa trên: phương pháp Otsu (slide XLA5 tr.65–67)
-      + thử mọi ngưỡng t = 0..255, chia thành lớp <= t và lớp > t
-      + chọn t có phương sai giữa hai lớp lớn nhất: w0*w1*(mu0 - mu1)^2
-      + w0, w1 là tỉ lệ số điểm, mu0, mu1 là độ xám trung bình của mỗi lớp
-    - Ứng dụng: tách sợi lông mày (tối) khỏi da (sáng) cho X6.
-    - Cách khác: ngưỡng cố định, cv2.threshold với cờ OTSU.
+    - File: xu_ly_anh.py. Dùng để: tìm ngưỡng tự động tách điểm tối và sáng.
+    - Dựa trên: thuật toán Otsu cực đại hóa phương sai giữa hai lớp w0*w1*(mu0 - mu1)^2.
+    - Ứng dụng: tách sợi lông mày (tối) khỏi nền da (sáng) cho đặc trưng X6.
+    - Cách khác: ngưỡng cố định hoặc cv2.threshold với cờ OTSU.
     """
     v = np.clip(np.round(gia_tri), 0, 255).astype(int).ravel()
     luoc_do = np.bincount(v, minlength=256).astype(np.float64)   # số điểm ở từng mức xám
@@ -266,13 +240,10 @@ def nguong_otsu(gia_tri):
 # ---------------------------------------------------------------- khoảng cách
 def khoang_cach_diem(p, q):
     """
-    - File: xu_ly_anh.py. Dùng để: đo khoảng cách giữa hai điểm trên ảnh.
-    - Dựa trên: khoảng cách Euclid (chuẩn L2, slide bài 8 tr.17)
-      + d = căn((xP - xQ)^2 + (yP - yQ)^2)
-    - Ứng dụng: đo các đoạn cho 5 tỉ số hình học X0 – X4, khoảng cách hai mắt
-      để căn chỉnh và để chia độ lệch điểm mốc.
-    - Cách khác: khoảng cách Manhattan |xP - xQ| + |yP - yQ|, tính nhanh hơn nhưng phụ
-      thuộc hướng của đoạn thẳng.
+    - File: xu_ly_anh.py. Dùng để: tính khoảng cách giữa hai điểm ảnh.
+    - Dựa trên: khoảng cách Euclid L2: căn((xP - xQ)^2 + (yP - yQ)^2).
+    - Ứng dụng: tính 5 tỉ số hình học X0 – X4, khoảng cách hai mắt và độ lệch mốc.
+    - Cách khác: khoảng cách Manhattan L1.
     """
     return float(np.sqrt((p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2))
 
@@ -281,13 +252,10 @@ def khoang_cach_diem(p, q):
 
 def tam_hai_mat(moc):
     """
-    - File: xu_ly_anh.py. Dùng để: lấy tâm hai mắt từ 68 điểm mốc.
-    - Dựa trên: trung bình tọa độ 6 điểm viền mỗi mắt
-      + tâm mắt trái ảnh = trung bình điểm 36 – 41
-      + tâm mắt phải ảnh = trung bình điểm 42 – 47
-    - Ứng dụng: góc nghiêng và hệ số co giãn khi căn chỉnh, X2, X3, mặt nạ trán,
-      độ lệch điểm mốc.
-    - Cách khác: dùng khóe mắt (điểm 36, 45), nhưng dễ lệch khi mắt nheo.
+    - File: xu_ly_anh.py. Dùng để: lấy tọa độ tâm hai mắt từ 68 điểm mốc.
+    - Dựa trên: trung bình cộng 6 điểm viền mỗi mắt (36–41 và 42–47).
+    - Ứng dụng: dùng cho căn chỉnh B5, X2, X3, mặt nạ trán và kiểm tra mốc.
+    - Cách khác: dùng 2 điểm khóe mắt (36, 45), nhưng dễ lệch khi nheo mắt.
     """
     moc = np.asarray(moc, dtype=np.float64)
     return moc[36:42].mean(axis=0), moc[42:48].mean(axis=0)

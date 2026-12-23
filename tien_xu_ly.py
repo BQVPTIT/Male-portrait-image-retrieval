@@ -43,12 +43,10 @@ _bo_do_diem_moc = None          # bộ dò 68 điểm mốc dlib
 
 def danh_so_anh(thu_muc_nguon):
     """
-    - File: tien_xu_ly.py. Dùng để: chép ảnh thu thập vào data/anh256 và đặt tên thống nhất.
-    - Dựa trên: đánh số theo thứ tự tên tệp gốc (không phân biệt hoa thường)
-      + tên mới: man_0001.jpg, man_0002.jpg, ...
-      + bảng đối chiếu mã ảnh với tên gốc lưu ở data/ten_goc.csv
-    - Ứng dụng: mã ảnh man_xxxx là khóa chính ma_anh của CSDL; ảnh gốc giữ nguyên.
-    - Cách khác: đặt tên theo mã băm nội dung (khó đọc khi báo cáo).
+    - File: tien_xu_ly.py. Dùng để: chép ảnh gốc vào data/anh256 và đánh số thống nhất.
+    - Dựa trên: sắp xếp tên tệp, đặt mã man_0001.. và lưu bảng đối chiếu data/ten_goc.csv.
+    - Ứng dụng: tạo khóa chính ma_anh cho CSDL mà vẫn giữ nguyên ảnh gốc.
+    - Cách khác: đặt tên theo mã băm nội dung.
     """
     os.makedirs(XL.THU_MUC_ANH_GOC, exist_ok=True)
     ds_tep = sorted((f for f in os.listdir(thu_muc_nguon) if f.lower().endswith(".jpg")), key=str.lower)
@@ -67,12 +65,9 @@ def danh_so_anh(thu_muc_nguon):
 def thu_nho_khoi(anh, k):
     """
     - File: tien_xu_ly.py. Dùng để: thu nhỏ ảnh k lần (k nguyên).
-    - Dựa trên: lấy trung bình khối k x k điểm
-      + mỗi điểm mới = (1/k^2) * tổng k x k điểm cũ
-      + cắt bớt phần lẻ để chiều cao, chiều rộng chia hết cho k
-    - Ứng dụng: thu nhỏ ảnh lớn trước khi dò mặt, và trước khi đưa về 256 x 256
-      (lam_vuong, chuan_hoa_anh.py); trung bình khối làm mượt nên ít răng cưa.
-    - Cách khác: bỏ bớt điểm (lấy 1 trên k), nhanh nhưng răng cưa.
+    - Dựa trên: lấy trung bình từng khối k x k điểm ảnh (bỏ phần lẻ không chia hết).
+    - Ứng dụng: giảm kích thước trước khi dò mặt và chuẩn hóa về 256 x 256, ít răng cưa.
+    - Cách khác: lấy mẫu bỏ bớt điểm 1/k (nhanh nhưng răng cưa).
     """
     if k <= 1:
         return anh.astype(np.float64)
@@ -85,13 +80,10 @@ def thu_nho_khoi(anh, k):
 
 def lam_vuong(tep, tep_ra):
     """
-    - File: tien_xu_ly.py. Dùng để: đưa ảnh truy vấn JPG chưa đúng 256 x 256 về 256 x 256 (trước 6 bước).
-    - Dựa trên: cắt vuông quanh khuôn mặt rồi thu nhỏ
-      + dò mặt bằng dlib, phải có đúng 1 mặt
-      + cạnh hình vuông = 2 x cạnh khung mặt (mặt chiếm khoảng 1/4 ảnh như CSDL), không vượt cạnh ngắn
-      + thu nhỏ khối k x k, phần lẻ dùng nội suy song tuyến tính, lưu JPG chất lượng 95
-    - Ứng dụng: nút "Upload ảnh" của giao diện.
-    - Cách khác: cắt ở giữa ảnh (chuan_hoa_anh.py).
+    - File: tien_xu_ly.py. Dùng để: đưa ảnh truy vấn JPG chưa đúng 256 x 256 về 256 x 256.
+    - Dựa trên: dò 1 mặt bằng dlib, cắt vuông cạnh 2x khung mặt rồi thu nhỏ về 256 x 256.
+    - Ứng dụng: chuẩn hóa ảnh tải lên từ nút "Upload ảnh" trên giao diện.
+    - Cách khác: cắt vuông chính giữa ảnh (chuan_hoa_anh.py).
     """
     if not la_jpg(tep):
         return False, "khong phai JPG"
@@ -127,12 +119,10 @@ def lam_vuong(tep, tep_ra):
 # ---------------------------------------------------------------- B1
 def la_jpg(tep):
     """
-    - File: tien_xu_ly.py. Dùng để: kiểm tra tệp có thật là ảnh JPG không (bước 1).
-    - Dựa trên: "chữ ký" đầu tệp của chuẩn JPEG
-      + tệp JPEG luôn mở đầu bằng mã SOI FF D8, ngay sau là FF của đoạn kế tiếp
-      + đọc 3 byte đầu và so với FF D8 FF
-    - Ứng dụng: hệ thống chỉ dùng JPG; tệp PNG bị đổi đuôi thành .jpg vẫn bị phát hiện.
-    - Cách khác: chỉ xem đuôi tên tệp (dễ bị lừa).
+    - File: tien_xu_ly.py. Dùng để: kiểm tra tệp có đúng định dạng JPEG không (B1).
+    - Dựa trên: đối chiếu 3 byte đầu tệp với chữ ký JPEG (FF D8 FF).
+    - Ứng dụng: phát hiện ảnh đổi đuôi giả thành .jpg trước khi đọc.
+    - Cách khác: chỉ kiểm tra phần mở rộng tên tệp.
     """
     try:
         with open(tep, "rb") as f:
@@ -145,12 +135,10 @@ def la_jpg(tep):
 
 def doc_rgb(tep):
     """
-    - File: tien_xu_ly.py. Dùng để: đọc tệp ảnh thành ma trận H x W x 3 (R, G, B), bước 1.
-    - Dựa trên: giải nén JPEG bằng OpenCV
-      + bên trong: giải mã Huffman, lượng tử hóa ngược, DCT ngược khối 8 x 8, đổi YCbCr sang RGB
-      + OpenCV trả B, G, R nên đảo kênh; đọc qua np.fromfile để đường dẫn tiếng Việt vẫn chạy
-    - Ứng dụng: mọi bước sau làm việc trên ma trận này. Lỗi thì trả về None.
-    - Cách khác: thư viện Pillow.
+    - File: tien_xu_ly.py. Dùng để: đọc tệp ảnh thành ma trận RGB H x W x 3 (B1).
+    - Dựa trên: np.fromfile + cv2.imdecode (hỗ trợ đường dẫn tiếng Việt) và đảo BGR -> RGB.
+    - Ứng dụng: cung cấp ma trận chuẩn cho các bước xử lý sau; lỗi trả về None.
+    - Cách khác: dùng thư viện Pillow.
     """
     try:
         du_lieu = np.fromfile(tep, dtype=np.uint8)
@@ -169,12 +157,10 @@ def doc_rgb(tep):
 # ---------------------------------------------------------------- B4
 def tim_diem_moc(xam_u8):
     """
-    - File: tien_xu_ly.py. Dùng để: tìm khuôn mặt và 68 điểm mốc (bước 4), bằng thư viện dlib.
-    - Dựa trên: học máy cổ điển đã huấn luyện sẵn
-      + dò mặt: cửa sổ trượt nhiều tỉ lệ, đặc trưng HOG (lược đồ hướng gradient), SVM tuyến tính w.x + b
-      + 68 điểm: đặt hình mặt trung bình vào khung, nhiều tầng cây hồi quy (ERT) dịch dần các điểm
-    - Ứng dụng: trả về (số mặt, khung mặt, 68 x 2 điểm, điểm SVM); mọi đặc trưng dựa vào điểm mốc.
-    - Cách khác: bộ dò CNN, MediaPipe (nặng, khó giải thích).
+    - File: tien_xu_ly.py. Dùng để: tìm khuôn mặt và 68 điểm mốc bằng dlib (B4).
+    - Dựa trên: bộ dò mặt HOG + SVM tuyến tính và hồi quy cây ERT 68 điểm mốc.
+    - Ứng dụng: trả về (số mặt, khung mặt, 68 điểm mốc, điểm SVM).
+    - Cách khác: bộ dò CNN hoặc MediaPipe (nặng hơn).
     """
     global _bo_do_mat, _bo_do_diem_moc
     if _bo_do_mat is None:               # nạp mô hình một lần, các lần sau dùng lại
@@ -196,13 +182,10 @@ def tim_diem_moc(xam_u8):
 
 def lech_diem_moc(xam, moc):
     """
-    - File: tien_xu_ly.py. Dùng để: đo độ ổn định của 68 điểm mốc (kiểm tra ở bước 4).
-    - Dựa trên: dò điểm mốc 2 lần rồi so
-      + lần 2 trên một bản tạm kéo giãn dọc 1,25 lần (nội suy song tuyến tính), chia tung độ về ảnh gốc
-      + độ lệch = trung bình d(P_i, Q_i) / khoảng cách hai mắt, i = 0..67
-      + không thấy mặt ở lần 2 thì trả về 1 (coi như không ổn định)
-    - Ứng dụng: loại ảnh có độ lệch từ 0,08.
-    - Cách khác: so điểm SVM.
+    - File: tien_xu_ly.py. Dùng để: đo độ ổn định của 68 điểm mốc (B4).
+    - Dựa trên: dò lại trên ảnh kéo giãn dọc 1,25 lần rồi tính độ lệch trung bình theo khoảng cách mắt.
+    - Ứng dụng: loại ảnh có độ lệch >= 0,08 (hoặc không dò được mặt lần 2).
+    - Cách khác: chỉ dựa vào điểm số SVM của bộ dò mặt.
     """
     cao = int(round(XL.CANH_ANH * HE_SO_KEO))
     ys, xs = np.mgrid[0:cao, 0:XL.CANH_ANH].astype(np.float64)
@@ -220,13 +203,10 @@ def lech_diem_moc(xam, moc):
 # ---------------------------------------------------------------- B6
 def mat_na_khuon_mat(moc):
     """
-    - File: tien_xu_ly.py. Dùng để: tạo mặt nạ khuôn mặt để lọc nền (bước 6).
-    - Dựa trên: đa giác từ điểm mốc đã căn chỉnh
-      + viền hàm (điểm 0 -> 16) nối với 10 điểm lông mày (26 -> 17)
-      + điểm lông mày dịch lên 0,6 x khoảng cách hai mắt (khoảng 38 px) để giữ vùng trán
-      + tô bằng quy tắc chẵn – lẻ (xu_ly_anh.mat_na_da_giac)
-    - Ứng dụng: điểm ngoài mặt nạ tô trắng, nền không làm sai thống kê màu.
-    - Cách khác: tách nền bằng GrabCut, học sâu.
+    - File: tien_xu_ly.py. Dùng để: tạo mặt nạ khuôn mặt để lọc nền (B6).
+    - Dựa trên: đa giác nối viền hàm (0–16) với lông mày (26–17) dịch lên 0,6 lần khoảng cách mắt.
+    - Ứng dụng: giữ vùng mặt và trán, loại hậu cảnh trước khi trích đặc trưng màu.
+    - Cách khác: tách nền bằng GrabCut hoặc học sâu.
     """
     trai, phai = XL.tam_hai_mat(moc)
     d_mat = XL.khoang_cach_diem(trai, phai)
@@ -237,81 +217,159 @@ def mat_na_khuon_mat(moc):
 
 
 
-# ---------------------------------------------------------------- xử lý 1 ảnh
+# ---------------------------------------------------------------- xử lý 1 ảnh (6 bước B1 -> B6)
+def b1_doc_va_kiem_tra(tep):
+    """
+    - File: tien_xu_ly.py. Dùng để: đọc ảnh và kiểm tra quy cách JPG 256 x 256 x 3 (B1).
+    - Dựa trên: la_jpg kiểm tra header JPEG, doc_rgb giải nén rồi kiểm tra shape (256, 256, 3).
+    - Ứng dụng: loại sớm tệp hỏng, sai định dạng hoặc sai kích thước.
+    - Cách khác: bỏ qua kiểm tra đầu vào (dễ lỗi ở các bước sau).
+    """
+    if not la_jpg(tep):
+        return None, "khong phai JPG"
+    rgb = doc_rgb(tep)
+    if rgb is None:
+        return None, "khong doc duoc"
+    if rgb.shape != (XL.CANH_ANH, XL.CANH_ANH, 3):
+        return None, "sai kich thuoc/so kenh"
+    return rgb, ""
+
+
+
+
+def b2_chuyen_xam(rgb):
+    """
+    - File: tien_xu_ly.py. Dùng để: chuyển ảnh RGB sang ảnh xám mức sáng (B2).
+    - Dựa trên: xu_ly_anh.chuyen_xam (Y = 0,299*R + 0,587*G + 0,114*B).
+    - Ứng dụng: đầu vào cho bước đo độ nét (B3) và dò mặt, điểm mốc (B4).
+    - Cách khác: trung bình cộng 3 kênh (sai cảm nhận độ sáng).
+    """
+    return XL.chuyen_xam(rgb)
+
+
+
+
+def b3_kiem_tra_do_net(xam):
+    """
+    - File: tien_xu_ly.py. Dùng để: đo và kiểm tra độ nét của ảnh xám (B3).
+    - Dựa trên: phương sai Laplace (xu_ly_anh.phuong_sai_laplace), đạt khi >= NGUONG_NET (20).
+    - Ứng dụng: loại ảnh mờ trước khi dò mặt và trích đặc trưng.
+    - Cách khác: dùng biên Sobel hoặc năng lượng tần số cao.
+    """
+    do_net = XL.phuong_sai_laplace(xam)
+    return do_net, ("" if do_net >= NGUONG_NET else "anh mo")
+
+
+
+
+def b4_phat_hien_mat_va_moc(xam):
+    """
+    - File: tien_xu_ly.py. Dùng để: phát hiện 1 khuôn mặt và kiểm tra độ ổn định 68 điểm mốc (B4).
+    - Dựa trên: tim_diem_moc (dlib HOG+SVM, ERT) và lech_diem_moc (< NGUONG_LECH_MOC = 0,08).
+    - Ứng dụng: trả về khung mặt, 68 điểm mốc và số liệu nhật ký (tỉ lệ khung, lệch tâm).
+    - Cách khác: bộ dò CNN hoặc MediaPipe.
+    """
+    so_mat, khung, moc, diem = tim_diem_moc(np.round(xam).astype(np.uint8))
+    thong_tin = {"so_mat": so_mat}
+    if so_mat != 1:
+        return None, None, thong_tin, "so khuon mat khac 1"
+
+    l, t, r, b = khung
+    lm = lech_diem_moc(xam, moc)
+    thong_tin.update(diem_mat=diem, lech_moc=lm)
+    if lm >= NGUONG_LECH_MOC:
+        return None, None, thong_tin, "diem moc khong on dinh"
+
+    thong_tin["ti_le_khung"] = (r - l) * (b - t) / float(XL.CANH_ANH * XL.CANH_ANH)     # diện tích khung mặt / diện tích ảnh
+    thong_tin["lech_tam"] = XL.khoang_cach_diem(((l + r) / 2.0, (t + b) / 2.0), (XL.TAM_ANH, XL.TAM_ANH))
+    return khung, moc, thong_tin, ""
+
+
+
+
+def b5_can_chinh(rgb, moc):
+    """
+    - File: tien_xu_ly.py. Dùng để: xoay, co giãn và dịch khuôn mặt theo hai tâm mắt (B5).
+    - Dựa trên: góc nghiêng theta và hệ số s = D_MAT / khoảng cách 2 mắt, đưa về (MAT_X, MAT_Y).
+    - Ứng dụng: đưa mọi khuôn mặt về cùng hướng, cỡ và vị trí để so khớp công bằng.
+    - Cách khác: biến đổi affine 3 điểm bằng OpenCV.
+    """
+    trai, phai = XL.tam_hai_mat(moc)
+    theta = np.arctan2(phai[1] - trai[1], phai[0] - trai[0])  # góc nghiêng đường nối hai mắt
+    s = XL.D_MAT / XL.khoang_cach_diem(trai, phai)            # hệ số co giãn
+    m = (trai + phai) / 2.0                                   # trung điểm hai mắt
+    goc_nghieng = float(np.degrees(theta))
+    co_du_lieu = XL.can_chinh_anh(np.ones((XL.CANH_ANH, XL.CANH_ANH)), theta, s, m, nen=0.0) > 0.5   # vùng có dữ liệu thật
+    rgb_cc = np.clip(np.round(XL.can_chinh_anh(rgb, theta, s, m)), 0, 255).astype(np.uint8)
+    moc_cc = np.round(XL.can_chinh_diem(moc, theta, s, m), 3)        # điểm mốc đi theo cùng công thức
+    xam_cc = np.round(XL.chuyen_xam(rgb_cc)).astype(np.uint8)        # ảnh xám của ảnh đã căn chỉnh
+    return rgb_cc, xam_cc, moc_cc, co_du_lieu, goc_nghieng, s
+
+
+
+
+def b6_loc_nen(rgb, moc, co_du_lieu):
+    """
+    - File: tien_xu_ly.py. Dùng để: tách nền ngoài khuôn mặt, gán nền trắng (B6).
+    - Dựa trên: mặt nạ mat_na_khuon_mat(moc) giao với vùng có dữ liệu thật (co_du_lieu).
+    - Ứng dụng: loại bỏ hậu cảnh và phần rìa trống sau xoay để không làm sai đặc trưng màu.
+    - Cách khác: tách nền bằng GrabCut hoặc mô hình phân đoạn học sâu.
+    """
+    mat = mat_na_khuon_mat(moc)
+    giu_lai = mat & co_du_lieu
+    ti_le_mat = float(mat.mean())
+    thieu = float((mat & ~co_du_lieu).sum() / max(mat.sum(), 1))
+    rgb_loc = rgb.copy()
+    rgb_loc[~giu_lai] = 255
+    return rgb_loc, giu_lai, ti_le_mat, thieu
+
+
+
+
 def xu_ly_mot_anh(tep, giu_trung_gian=False):
     """
-    - File: tien_xu_ly.py. Dùng để: chạy đủ 6 bước B1 -> B6 cho một ảnh.
-    - Dựa trên: đầu ra bước trước là đầu vào bước sau; không đạt bước 1, 3, 4 thì dừng
-      + trả về dict: dat, ly_do, số liệu kiểm tra (do_net, lech_moc, goc_nghieng, he_so...)
-      + đạt thì có thêm rgb, gray, pts đã căn chỉnh và lọc nền
-      + giu_trung_gian=True: giữ ảnh từng bước để giao diện hiển thị, không đổi kết quả
+    - File: tien_xu_ly.py. Dùng để: điều phối đủ 6 bước B1 -> B6 cho một ảnh.
+    - Dựa trên: gọi lần lượt b1_doc_va_kiem_tra -> b6_loc_nen; không đạt B1, B3, B4 thì dừng.
+      + giu_trung_gian=True: giữ ảnh từng bước để giao diện hiển thị, không đổi kết quả.
     - Ứng dụng: dùng chung cho ảnh nạp CSDL, ảnh truy vấn và ảnh biến đổi khi đánh giá.
-    - Cách khác: không có.
+    - Cách khác: viết gộp cả 6 bước trong một hàm (khó đọc hơn).
     """
     kq = {"dat": False, "ly_do": ""}
     kq.update({c: "" for c in COT_NHAT_KY[2:]})
 
     # B1 - đọc và kiểm tra quy cách (JPG, 256 x 256, 3 kênh)
-    if not la_jpg(tep):
-        kq["ly_do"] = "khong phai JPG"
-        return kq
-    rgb = doc_rgb(tep)
-    if rgb is None:
-        kq["ly_do"] = "khong doc duoc"
-        return kq
-    if rgb.shape != (XL.CANH_ANH, XL.CANH_ANH, 3):
-        kq["ly_do"] = "sai kich thuoc/so kenh"
+    rgb, ly_do = b1_doc_va_kiem_tra(tep)
+    if ly_do:
+        kq["ly_do"] = ly_do
         return kq
 
     # B2 - ảnh xám
-    xam = XL.chuyen_xam(rgb)
+    xam = b2_chuyen_xam(rgb)
 
     # B3 - độ nét
-    kq["do_net"] = XL.phuong_sai_laplace(xam)
-    if kq["do_net"] < NGUONG_NET:
-        kq["ly_do"] = "anh mo"
+    kq["do_net"], ly_do = b3_kiem_tra_do_net(xam)
+    if ly_do:
+        kq["ly_do"] = ly_do
         return kq
 
     # B4 - khuôn mặt và 68 điểm mốc
-    so_mat, khung, moc, diem = tim_diem_moc(np.round(xam).astype(np.uint8))
-    kq["so_mat"] = so_mat
-    if so_mat != 1:
-        kq["ly_do"] = "so khuon mat khac 1"
+    khung, moc, thong_tin_b4, ly_do = b4_phat_hien_mat_va_moc(xam)
+    kq.update(thong_tin_b4)
+    if ly_do:
+        kq["ly_do"] = ly_do
         return kq
-    l, t, r, b = khung
-    kq["diem_mat"] = diem
-    kq["lech_moc"] = lech_diem_moc(xam, moc)
-    if kq["lech_moc"] >= NGUONG_LECH_MOC:
-        kq["ly_do"] = "diem moc khong on dinh"
-        return kq
-    kq["ti_le_khung"] = (r - l) * (b - t) / float(XL.CANH_ANH * XL.CANH_ANH)     # diện tích khung mặt / diện tích ảnh
-    kq["lech_tam"] = XL.khoang_cach_diem(((l + r) / 2.0, (t + b) / 2.0), (XL.TAM_ANH, XL.TAM_ANH))
 
     # B5 - căn chỉnh theo hai mắt
-    #   theta = atan2(y_phải - y_trái, x_phải - x_trái);  s = D_MAT / d(mắt trái, mắt phải)
-    rgb_tho, xam_tho = rgb, xam                              # giữ ảnh B1, B2 (chỉ để hiển thị)
-    trai, phai = XL.tam_hai_mat(moc)
-    theta = np.arctan2(phai[1] - trai[1], phai[0] - trai[0])  # góc nghiêng đường nối hai mắt
-    s = XL.D_MAT / XL.khoang_cach_diem(trai, phai)                           # hệ số co giãn
-    m = (trai + phai) / 2.0                                    # trung điểm hai mắt
-    kq["goc_nghieng"] = float(np.degrees(theta))
-    kq["he_so"] = s
-    co_du_lieu = XL.can_chinh_anh(np.ones((XL.CANH_ANH, XL.CANH_ANH)), theta, s, m, nen=0.0) > 0.5   # vùng có dữ liệu thật
-    rgb = np.clip(np.round(XL.can_chinh_anh(rgb, theta, s, m)), 0, 255).astype(np.uint8)
-    moc_tho = moc
-    moc = np.round(XL.can_chinh_diem(moc, theta, s, m), 3)        # điểm mốc đi theo cùng công thức
-    xam = np.round(XL.chuyen_xam(rgb)).astype(np.uint8)           # ảnh xám của ảnh đã căn chỉnh
+    rgb_tho, xam_tho, moc_tho = rgb, xam, moc
+    rgb, xam, moc, co_du_lieu, kq["goc_nghieng"], kq["he_so"] = b5_can_chinh(rgb, moc)
 
-    # B6 - lọc nền: ngoài mặt nạ (hoặc chỗ ảnh thô không có dữ liệu) gán trắng
-    mat = mat_na_khuon_mat(moc)
-    kq["ti_le_mat"] = float(mat.mean())
-    kq["thieu"] = float((mat & ~co_du_lieu).sum() / max(mat.sum(), 1))
+    # B6 - lọc nền
+    rgb_loc, giu_lai, kq["ti_le_mat"], kq["thieu"] = b6_loc_nen(rgb, moc, co_du_lieu)
     if giu_trung_gian:
         kq["trung_gian"] = dict(rgb_tho=rgb_tho, xam_tho=xam_tho, khung=khung,
-                                moc_tho=moc_tho, rgb_can_chinh=rgb.copy(), mat_na=mat & co_du_lieu)
-    rgb[~(mat & co_du_lieu)] = 255
+                                moc_tho=moc_tho, rgb_can_chinh=rgb, mat_na=giu_lai)
 
-    kq.update(dat=True, rgb=rgb, xam=xam, moc=moc)
+    kq.update(dat=True, rgb=rgb_loc, xam=xam, moc=moc)
     return kq
 
 
@@ -320,13 +378,10 @@ def xu_ly_mot_anh(tep, giu_trung_gian=False):
 # ---------------------------------------------------------------- chạy cả bộ
 def chay():
     """
-    - File: tien_xu_ly.py. Dùng để: tiền xử lý cả bộ dữ liệu data/anh256.
-    - Dựa trên: gọi xu_ly_mot_anh cho từng ảnh, lưu vào data/tien_xu_ly
-      + da_can_chinh/man_xxxx.jpg: ảnh đã căn chỉnh, lọc nền (chỉ để xem)
-      + diem_moc.csv: 68 điểm mốc sau căn chỉnh
-      + nhat_ky.csv: kết quả kiểm tra của từng ảnh
-    - Ứng dụng: chạy một lần khi xây dựng bộ dữ liệu; kết quả 1005/1005 ảnh đạt.
-    - Cách khác: đặc trưng không tính từ ảnh đã lưu JPG mà tính thẳng trong trich_rut.chay.
+    - File: tien_xu_ly.py. Dùng để: tiền xử lý toàn bộ ảnh trong data/anh256.
+    - Dựa trên: gọi xu_ly_mot_anh cho từng ảnh, lưu ảnh đã căn chỉnh, diem_moc.csv và nhat_ky.csv.
+    - Ứng dụng: chạy một lần khi dựng dữ liệu (đạt 1005/1005 ảnh).
+    - Cách khác: tính đặc trưng trực tiếp mà không lưu ảnh trung gian.
     """
     shutil.rmtree(XL.THU_MUC_TIEN_XU_LY, ignore_errors=True)     # xóa kết quả lần chạy trước để không sót ảnh đã bị loại
     os.makedirs(XL.THU_MUC_DA_CAN_CHINH)

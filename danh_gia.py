@@ -38,12 +38,9 @@ MO_TA = {"sang": "tăng độ sáng 15%", "toi": "giảm độ sáng 15%", "xoay
 def bien_doi_affine(rgb, goc=0.0, ti_le=1.0, dx=0.0, dy=0.0):
     """
     - File: danh_gia.py. Dùng để: xoay, co giãn, dịch ảnh để tạo ảnh thử.
-    - Dựa trên: phép biến đổi affine của OpenCV
-      + ma trận xoay quanh tâm ảnh (getRotationMatrix2D), cộng thêm độ dịch (dx, dy)
-      + phần thiếu ở mép lấy lặp lại điểm mép gần nhất, không để viền trắng
-    - Ứng dụng: giả lập ảnh chụp lại cùng người (hơi nghiêng, đứng lệch, gần máy hơn).
-    - Cách khác: dùng xu_ly_anh.can_chinh_anh (tự code). Dùng OpenCV vì đây là công cụ tạo dữ liệu thử,
-      không thuộc hệ thống tìm kiếm.
+    - Dựa trên: ma trận affine OpenCV quanh tâm cộng độ dịch, mép lặp lại điểm gần nhất.
+    - Ứng dụng: giả lập ảnh chụp lại cùng người (nghiêng, lệch khung, gần máy hơn).
+    - Cách khác: xu_ly_anh.can_chinh_anh (dùng OpenCV vì chỉ tạo dữ liệu thử).
     """
     M = cv2.getRotationMatrix2D((XL.TAM_ANH, XL.TAM_ANH), goc, ti_le)
     M[:, 2] += (dx, dy)
@@ -54,13 +51,10 @@ def bien_doi_affine(rgb, goc=0.0, ti_le=1.0, dx=0.0, dy=0.0):
 
 def bien_doi(rgb, kieu):
     """
-    - File: danh_gia.py. Dùng để: tạo một biến thể của ảnh theo kiểu cho trước.
-    - Dựa trên: 8 kiểu thay đổi khi chụp lại (KIEU)
-      + sáng, tối: nhân độ sáng 1,15 hoặc 0,85
-      + xoay ±4 độ, dịch (6; 4) px, phóng to 10%, nén JPG chất lượng 40
-      + tổng hợp: sáng 10%, xoay 3 độ, dịch, thu nhỏ 5%, nén JPG 60
-    - Ứng dụng: trả về (ảnh, chất lượng JPG khi lưu) để làm ảnh truy vấn thử.
-    - Cách khác: chụp thật nhiều ảnh mỗi người.
+    - File: danh_gia.py. Dùng để: tạo một biến thể ảnh theo kiểu cho trước.
+    - Dựa trên: 8 phép biến đổi (sáng/tối ±15%, xoay ±4°, dịch, phóng to 10%, nén JPG 40, tổng hợp).
+    - Ứng dụng: trả về (ảnh, chất lượng JPG) để làm ảnh truy vấn kiểm thử.
+    - Cách khác: thu thập nhiều ảnh chụp thực tế của cùng một người.
     """
     f = rgb.astype(np.float64)
     if kieu == "sang":
@@ -87,13 +81,10 @@ def bien_doi(rgb, kieu):
 
 def vector_bien_the(tham_so):
     """
-    - File: danh_gia.py. Dùng để: tạo 8 biến thể của một ảnh và tính vector của từng biến thể.
-    - Dựa trên: đúng đường đi của ảnh truy vấn
-      + lưu biến thể ra tệp JPG tạm
-      + tien_xu_ly.xu_ly_mot_anh (6 bước, kể cả kiểm tra) rồi trich_rut.trich_vector
-      + trả về danh sách (mã ảnh, kiểu, đạt hay không, lý do, vector)
-    - Ứng dụng: mỗi tiến trình con chạy hàm này cho một ảnh, 8 tiến trình chạy song song.
-    - Cách khác: biến đổi vector trực tiếp (không kiểm tra được tiền xử lý).
+    - File: danh_gia.py. Dùng để: tạo 8 biến thể của một ảnh và trích vector đặc trưng.
+    - Dựa trên: lưu ảnh tạm, chạy xu_ly_mot_anh (B1–B6) rồi trich_vector đúng như truy vấn thật.
+    - Ứng dụng: hàm tác vụ cho mỗi tiến trình khi chạy song song 8 luồng.
+    - Cách khác: biến đổi trực tiếp trên vector (không kiểm tra được tiền xử lý).
     """
     ma, thu_muc = tham_so
     rgb = TXL.doc_rgb(os.path.join(XL.THU_MUC_ANH_GOC, ma + ".jpg"))
@@ -112,13 +103,10 @@ def vector_bien_the(tham_so):
 
 def chay():
     """
-    - File: danh_gia.py. Dùng để: chạy phép thử ảnh biến đổi cho cả 1005 ảnh (8040 biến thể).
-    - Dựa trên: ảnh gốc vẫn nằm trong CSDL, hệ thống tốt thì ảnh gốc phải đứng đầu
-      + hạng của ảnh gốc = 1 + số ảnh có D nhỏ hơn D của ảnh gốc
-      + chạy song song bằng multiprocessing.Pool(8)
-      + ghi data/danh_gia.csv rồi in bảng tổng kết
-    - Ứng dụng: đánh giá kết quả (yêu cầu 4c): hạng 1 96,4%, top-5 99,0%.
-    - Cách khác: precision, recall (cần nhãn đúng, bộ dữ liệu không có).
+    - File: danh_gia.py. Dùng để: chạy phép thử đánh giá trên toàn bộ 8040 biến thể.
+    - Dựa trên: chạy Pool(8), tính hạng ảnh gốc theo D và ghi kết quả ra data/danh_gia.csv.
+    - Ứng dụng: đo tỉ lệ Top-1 (96,4%) và Top-5 (99,0%) của hệ thống.
+    - Cách khác: dùng precision/recall (không có nhãn đa ảnh mỗi người).
     """
     ds_ma, X = TK.doc_vector_csdl()
     mn, mx = TK.doc_min_max()
@@ -149,13 +137,10 @@ def chay():
 
 def tong_ket():
     """
-    - File: danh_gia.py. Dùng để: in bảng kết quả theo từng kiểu biến đổi.
-    - Dựa trên: đọc data/danh_gia.csv
-      + số biến thể, số đạt tiền xử lý
-      + % ảnh gốc ở hạng 1, % lọt top-5, % lọt top-10, hạng trung bình
-      + dòng "tong" gộp cả 8 kiểu
-    - Ứng dụng: số liệu cho Bảng 4.4 của Báo cáo 2.
-    - Cách khác: vẽ biểu đồ cột theo kiểu biến đổi.
+    - File: danh_gia.py. Dùng để: in bảng thống kê kết quả theo từng kiểu biến đổi.
+    - Dựa trên: đọc data/danh_gia.csv và tính % đạt, % hạng 1, % top-5, % top-10, hạng TB.
+    - Ứng dụng: xuất số liệu tổng hợp cho báo cáo.
+    - Cách khác: vẽ biểu đồ cột so sánh theo từng kiểu biến đổi.
     """
     with open(TEP_KET_QUA, newline="") as f:
         ds_dong = list(csv.DictReader(f))

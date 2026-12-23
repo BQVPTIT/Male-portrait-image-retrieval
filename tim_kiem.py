@@ -26,12 +26,10 @@ TRONG_SO = {"hinh_hoc": 1 / 3, "ket_cau": 1 / 3, "mau_sac": 1 / 3}    # Báo cá
 
 def doc_vector_csdl():
     """
-    - File: tim_kiem.py. Dùng để: đọc vector đặc trưng của mọi ảnh từ CSDL.
-    - Dựa trên: lệnh SELECT trên bảng dac_trung (csdl.doc_dac_trung)
-      + mở kết nối, đọc xong thì đóng kết nối (khối try – finally bảo đảm luôn đóng)
-      + trả về (danh sách mã ảnh, ma trận N x 39 giá trị gốc)
-    - Ứng dụng: dữ liệu để so khớp với ảnh truy vấn, tính min, max.
-    - Cách khác: đọc thẳng dac_trung.csv (không qua CSDL, không có ràng buộc toàn vẹn).
+    - File: tim_kiem.py. Dùng để: lấy toàn bộ vector đặc trưng từ CSDL.
+    - Dựa trên: mở kết nối CSDL.ket_noi(), gọi doc_dac_trung rồi đóng trong khối finally.
+    - Ứng dụng: cung cấp ma trận đặc trưng để so khớp truy vấn và tính min, max.
+    - Cách khác: đọc thẳng từ dac_trung.csv (không qua CSDL).
     """
     con = CSDL.ket_noi()
     try:
@@ -44,12 +42,10 @@ def doc_vector_csdl():
 
 def tinh_min_max(X):
     """
-    - File: tim_kiem.py. Dùng để: tính min, max của từng đặc trưng và lưu lại (chạy một lần).
-    - Dựa trên: tham số của chuẩn hóa min-max
-      + min, max lấy theo từng cột (axis=0) trên cả 1005 ảnh
-      + lưu vào data/min_max.json kèm tên 39 cột
-    - Ứng dụng: ảnh truy vấn được chuẩn hóa theo đúng tham số đã dùng cho CSDL (BC1 mục 2.4).
-    - Cách khác: chuẩn hóa Z-score, cần lưu trung bình và độ lệch chuẩn.
+    - File: tim_kiem.py. Dùng để: tính và lưu min, max từng chiều đặc trưng.
+    - Dựa trên: lấy min, max theo cột (axis=0) và ghi vào data/min_max.json.
+    - Ứng dụng: tạo bộ tham số chuẩn hóa cố định dùng chung cho CSDL và truy vấn.
+    - Cách khác: chuẩn hóa Z-score (lưu trung bình và độ lệch chuẩn).
     """
     mn, mx = X.min(axis=0), X.max(axis=0)
     with open(XL.TEP_MIN_MAX, "w", encoding="utf-8") as f:
@@ -61,13 +57,10 @@ def tinh_min_max(X):
 
 def doc_min_max():
     """
-    - File: tim_kiem.py. Dùng để: đọc lại min, max đã lưu của 39 đặc trưng.
-    - Dựa trên: tệp data/min_max.json (csdl.doc_min_max)
-      + min, max giữ cố định, không tính lại theo từng truy vấn
-    - Ứng dụng: chuẩn hóa vector truy vấn và vector trong CSDL theo cùng một thang,
-      dùng ở xep_hang và danh_gia.py.
-    - Cách khác: tính lại SELECT MIN(), MAX() mỗi lần, nhưng thêm ảnh mới sẽ làm đổi thang
-      của mọi ảnh.
+    - File: tim_kiem.py. Dùng để: đọc lại bộ tham số min, max đã lưu.
+    - Dựa trên: gọi csdl.doc_min_max() từ data/min_max.json cố định.
+    - Ứng dụng: đảm bảo vector truy vấn và CSDL dùng chung một thang đo ở xep_hang và danh_gia.py.
+    - Cách khác: truy vấn lại MIN(), MAX() mỗi lượt tìm kiếm.
     """
     return CSDL.doc_min_max()
 
@@ -76,12 +69,10 @@ def doc_min_max():
 
 def doc_trong_so():
     """
-    - File: tim_kiem.py. Dùng để: lấy trọng số của 3 bộ thuộc tính.
-    - Dựa trên: hằng số TRONG_SO, mỗi bộ 1/3
-      + ba bộ đã cùng thang [0; 1], không có căn cứ để coi bộ nào quan trọng hơn
-      + trả về bản sao để nơi gọi có sửa cũng không đổi hằng số gốc
-    - Ứng dụng: gộp D_hình_học, D_kết_cấu, D_màu_sắc thành D.
-    - Cách khác: đã thử màu 0,5 và tìm 2 tầng, không tốt hơn rõ rệt (BC2 mục 4.1).
+    - File: tim_kiem.py. Dùng để: lấy bản sao trọng số của 3 bộ đặc trưng.
+    - Dựa trên: hằng số TRONG_SO (mỗi bộ 1/3 vì các bộ đã chuẩn hóa về [0; 1]).
+    - Ứng dụng: cộng gộp D_hinh_hoc, D_ket_cau, D_mau_sac thành khoảng cách D.
+    - Cách khác: đặt trọng số màu 0,5 hoặc tìm kiếm 2 tầng.
     """
     return dict(TRONG_SO)
 
@@ -90,13 +81,10 @@ def doc_trong_so():
 
 def chuan_hoa(X, mn, mx):
     """
-    - File: tim_kiem.py. Dùng để: đưa mọi đặc trưng về cùng thang [0; 1].
-    - Dựa trên: chuẩn hóa min-max
-      + x' = (x - min) / (max - min); chiều có max = min thì cho bằng 0
-      + kẹp về [0; 1]: ảnh truy vấn nhỏ hơn min thành 0, lớn hơn max thành 1
-    - Ứng dụng: X5 cỡ hàng nghìn không lấn át các đặc trưng cỡ 1; một giá trị lệch thường
-      không đẩy khoảng cách vượt [0; 1].
-    - Cách khác: Z-score (không có miền cố định).
+    - File: tim_kiem.py. Dùng để: chuẩn hóa min-max các đặc trưng về [0; 1].
+    - Dựa trên: x' = (x - min)/(max - min), gán 0 nếu max = min và kẹp vào [0; 1].
+    - Ứng dụng: cân bằng thang đo giữa các đặc trưng biên độ chênh lệch lớn như X5.
+    - Cách khác: chuẩn hóa Z-score (không giới hạn trong [0; 1]).
     """
     rong = mx - mn                                   # độ rộng khoảng giá trị của từng chiều
     chia = np.where(rong == 0, 1.0, rong)            # tránh chia cho 0
@@ -108,12 +96,10 @@ def chuan_hoa(X, mn, mx):
 
 def khoang_cach(q, Xn, trong_so):
     """
-    - File: tim_kiem.py. Dùng để: tính khoảng cách từ ảnh truy vấn tới từng ảnh trong CSDL.
-    - Dựa trên: khoảng cách Euclid (L2, slide bài 8 tr.17) tính riêng từng bộ
-      + D_bộ = căn(tổng (q'_i - x'_i)^2) / căn(n_bộ), đưa cả ba bộ về [0; 1]
-      + D = tổng trọng_số_bộ * D_bộ
-    - Ứng dụng: bộ màu 32 chiều không lấn át bộ kết cấu 2 chiều; D từng bộ cho biết giống ở đâu.
-    - Cách khác: cosine (bỏ qua độ lớn), Manhattan L1.
+    - File: tim_kiem.py. Dùng để: tính khoảng cách từ ảnh truy vấn đến toàn bộ CSDL.
+    - Dựa trên: khoảng cách Euclid chuẩn hóa theo căn số chiều từng bộ rồi nhân trọng số gộp lại.
+    - Ứng dụng: tránh bộ 32 chiều màu lấn át bộ 2 chiều kết cấu và giải thích độ giống từng bộ.
+    - Cách khác: độ đo cosine hoặc Manhattan L1.
     """
     d_bo = {}
     for ten, vt in TR.BO.items():                     # vt: vị trí các cột của bộ trong vector 39 chiều
@@ -128,13 +114,10 @@ def khoang_cach(q, Xn, trong_so):
 
 def xep_hang(v, bo_qua=None, trong_so=None):
     """
-    - File: tim_kiem.py. Dùng để: so vector truy vấn với mọi ảnh, giữ kết quả trung gian.
-    - Dựa trên: chuẩn hóa -> khoảng cách -> S = 1/(1 + D) -> sắp xếp
-      + argsort(-S) sắp S giảm dần, "stable" giữ thứ tự cũ khi S bằng nhau
-      + bo_qua: mã ảnh không xét (khi lấy chính ảnh trong CSDL làm truy vấn)
-      + trong_so: None dùng 1/3, khác None chỉ để thử trên giao diện
-    - Ứng dụng: giao diện cần cả X, Xn, D từng bộ để thế số.
-    - Cách khác: cây k-d, phân cụm (BC2 mục 2.5).
+    - File: tim_kiem.py. Dùng để: xếp hạng CSDL theo vector truy vấn và giữ số liệu trung gian.
+    - Dựa trên: chuẩn hóa -> khoảng cách -> S = 1/(1 + D) -> argsort(-S) lấy SO_KET_QUA (5) ảnh đầu.
+    - Ứng dụng: phục vụ cả lấy top-5 và hiển thị thế số chi tiết trên giao diện.
+    - Cách khác: cấu trúc cây k-d hoặc phân cụm tìm kiếm gần đúng.
     """
     ds_ma, X = doc_vector_csdl()
     mn, mx = doc_min_max()
@@ -154,12 +137,10 @@ def xep_hang(v, bo_qua=None, trong_so=None):
 
 def tim_theo_vector(v, bo_qua=None):
     """
-    - File: tim_kiem.py. Dùng để: lấy 5 ảnh giống nhất với một vector đặc trưng gốc.
-    - Dựa trên: gọi xep_hang rồi rút gọn kết quả
-      + mỗi ảnh: ma_anh, S, D và D từng bộ (D_hinh_hoc, D_ket_cau, D_mau_sac)
-      + danh sách xếp theo S giảm dần
-    - Ứng dụng: dùng cho tim_theo_anh, phép thử đánh giá.
-    - Cách khác: trả cả 1005 ảnh rồi cắt sau (tốn bộ nhớ không cần thiết).
+    - File: tim_kiem.py. Dùng để: trả về 5 ảnh giống nhất với vector đặc trưng gốc.
+    - Dựa trên: gọi xep_hang rồi rút gọn thành danh sách dict gồm mã ảnh, S, D và D từng bộ.
+    - Ứng dụng: dùng cho tim_theo_anh và phép thử đánh giá.
+    - Cách khác: trả về toàn bộ 1005 ảnh rồi lọc sau.
     """
     xh = xep_hang(v, bo_qua)
     ket_qua = []
@@ -175,12 +156,10 @@ def tim_theo_vector(v, bo_qua=None):
 
 def tim_theo_anh(tep):
     """
-    - File: tim_kiem.py. Dùng để: tìm kiếm với một ảnh mới từ đầu đến cuối.
-    - Dựa trên: đúng đường đi của ảnh trong CSDL
-      + tiền xử lý 6 bước (kể cả các bước kiểm tra) -> trích 39 đặc trưng -> so với CSDL
-      + ảnh không đạt tiền xử lý thì vector và top-5 là None, lý do ở kq["ly_do"]
-    - Ứng dụng: lệnh python tim_kiem.py anh.jpg.
-    - Cách khác: bỏ bước kiểm tra cho ảnh truy vấn (dễ cho kết quả sai mà không báo).
+    - File: tim_kiem.py. Dùng để: thực hiện truy vấn từ tệp ảnh đầu vào đến top-5 kết quả.
+    - Dựa trên: chạy tiền xử lý B1–B6 -> trích vector 39 chiều -> gọi tim_theo_vector.
+    - Ứng dụng: chạy tìm kiếm nhanh qua dòng lệnh python tim_kiem.py.
+    - Cách khác: bỏ qua bước kiểm tra ảnh truy vấn (dễ cho kết quả sai).
     """
     kq = TXL.xu_ly_mot_anh(tep)
     if not kq["dat"]:

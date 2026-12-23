@@ -57,11 +57,9 @@ CREATE TABLE dac_trung (
 def ket_noi(tep_csdl=XL.TEP_CSDL):
     """
     - File: csdl.py. Dùng để: mở kết nối tới tệp CSDL SQLite.
-    - Dựa trên: thư viện chuẩn sqlite3 của Python
-      + cả CSDL là một tệp data/khuon_mat.db, không cần máy chủ
-      + SQLite mặc định KHÔNG kiểm tra khóa ngoại, nên mỗi lần mở phải chạy PRAGMA foreign_keys = ON
-    - Ứng dụng: mọi thao tác đọc, ghi CSDL đều đi qua hàm này, bảo đảm ràng buộc khóa ngoại luôn bật.
-    - Cách khác: MySQL, PostgreSQL (cần cài và chạy máy chủ).
+    - Dựa trên: sqlite3.connect kết hợp bật PRAGMA foreign_keys = ON mỗi lần mở.
+    - Ứng dụng: điểm kết nối chung bảo đảm ràng buộc khóa ngoại luôn hoạt động.
+    - Cách khác: dùng hệ quản trị có máy chủ như MySQL hoặc PostgreSQL.
     """
     con = sqlite3.connect(tep_csdl)
     con.execute("PRAGMA foreign_keys = ON")
@@ -72,12 +70,10 @@ def ket_noi(tep_csdl=XL.TEP_CSDL):
 
 def duong_dan_day_du(duong_dan):
     """
-    - File: csdl.py. Dùng để: đổi đường dẫn lưu trong bảng anh thành đường dẫn đầy đủ.
-    - Dựa trên: bảng anh lưu đường dẫn TƯƠNG ĐỐI, ví dụ data/anh256/man_0001.jpg
-      + ghép với thư mục dự án (xu_ly_anh.THU_MUC_GOC)
-      + tách theo "/" để chạy đúng trên cả Windows lẫn Linux
-    - Ứng dụng: giao diện mở đúng tệp ảnh dù dự án được chép sang máy khác, ổ khác.
-    - Cách khác: lưu đường dẫn tuyệt đối (hỏng khi chuyển máy).
+    - File: csdl.py. Dùng để: chuyển đường dẫn tương đối trong bảng anh thành đường dẫn đầy đủ.
+    - Dựa trên: ghép thư mục gốc dự án (THU_MUC_GOC) với các phần tách theo "/".
+    - Ứng dụng: hiển thị đúng ảnh khi chuyển dự án sang máy hoặc hệ điều hành khác.
+    - Cách khác: lưu đường dẫn tuyệt đối (dễ hỏng khi đổi máy).
     """
     return os.path.join(XL.THU_MUC_GOC, *duong_dan.split("/"))
 
@@ -87,12 +83,10 @@ def duong_dan_day_du(duong_dan):
 # ---------------------------------------------------------------- tạo và nạp CSDL
 def doc_tep_dac_trung():
     """
-    - File: csdl.py. Dùng để: đọc kết quả trích rút từ data/dac_trung.csv.
-    - Dựa trên: tệp CSV (đầu ra của trich_rut.chay)
-      + dòng đầu là tiêu đề, phải đúng thứ tự TEN_COT, sai thì dừng (assert)
-      + trả về (danh sách mã ảnh, ma trận N x 39 giá trị gốc)
-    - Ứng dụng: nguồn dữ liệu để nạp bảng dac_trung khi tạo CSDL.
-    - Cách khác: tính lại đặc trưng trực tiếp từ ảnh (mất khoảng 3,5 phút).
+    - File: csdl.py. Dùng để: đọc dữ liệu đặc trưng từ data/dac_trung.csv.
+    - Dựa trên: kiểm tra đúng thứ tự cột TEN_COT và tách thành (danh sách mã, ma trận N x 39).
+    - Ứng dụng: cung cấp dữ liệu gốc để nạp bảng dac_trung.
+    - Cách khác: trích trực tiếp từ ảnh (mất khoảng 3,5 phút).
     """
     with open(XL.TEP_DAC_TRUNG, newline="") as f:
         ds_dong = list(csv.reader(f))
@@ -104,13 +98,10 @@ def doc_tep_dac_trung():
 
 def tao_csdl(tep_csdl=XL.TEP_CSDL):
     """
-    - File: csdl.py. Dùng để: tạo lại CSDL 2 bảng và nạp dữ liệu.
-    - Dựa trên: mô hình quan hệ, lệnh CREATE TABLE trong DDL
-      + mỗi ảnh: INSERT bảng anh trước, rồi bảng dac_trung (vì dac_trung tham chiếu anh)
-      + toàn bộ INSERT trong MỘT giao dịch: lỗi ở bất kỳ dòng nào thì không dòng nào được ghi
-      + kiểm tra min_max.json đúng thứ tự cột, không nạp vào CSDL
-    - Ứng dụng: luồng nạp CSDL, chạy một lần.
-    - Cách khác: nạp từng ảnh riêng lẻ (dễ dở dang).
+    - File: csdl.py. Dùng để: khởi tạo lại CSDL 2 bảng và nạp toàn bộ dữ liệu.
+    - Dựa trên: chạy DDL tạo bảng, nạp anh trước dac_trung trong một giao dịch duy nhất.
+    - Ứng dụng: dựng lại tệp khuon_mat.db từ dac_trung.csv và kiểm tra khớp min_max.json.
+    - Cách khác: nạp từng ảnh riêng lẻ (dễ lỗi dở dang).
     """
     if os.path.exists(tep_csdl):
         os.remove(tep_csdl)
@@ -145,12 +136,10 @@ SQL_ANH = "SELECT ma_anh, duong_dan, rong, cao, dinh_dang, ngay_nap FROM anh WHE
 
 def doc_dac_trung(con):
     """
-    - File: csdl.py. Dùng để: đọc vector đặc trưng của mọi ảnh.
-    - Dựa trên: lệnh SQL_DAC_TRUNG
-      + SELECT ma_anh và 39 cột FROM dac_trung ORDER BY ma_anh
-      + kết quả đổi thành ma trận numpy để tính khoảng cách cho cả 1005 ảnh cùng lúc
-    - Ứng dụng: bước so khớp của tìm kiếm (tim_kiem.doc_vector_csdl), phép thử đánh giá.
-    - Cách khác: đọc từng ảnh bằng WHERE ma_anh = ? (1005 lần truy vấn, chậm hơn nhiều).
+    - File: csdl.py. Dùng để: đọc toàn bộ vector đặc trưng từ CSDL.
+    - Dựa trên: thực thi SQL_DAC_TRUNG và chuyển kết quả thành ma trận numpy.
+    - Ứng dụng: nạp dữ liệu cho bước so khớp tìm kiếm và đánh giá.
+    - Cách khác: truy vấn từng ảnh bằng WHERE ma_anh = ? (chậm hơn).
     """
     ds_dong = con.execute(SQL_DAC_TRUNG).fetchall()
     return [r[0] for r in ds_dong], np.array([r[1:] for r in ds_dong], dtype=np.float64)
@@ -160,13 +149,10 @@ def doc_dac_trung(con):
 
 def doc_min_max():
     """
-    - File: csdl.py. Dùng để: đọc min, max đã lưu của 39 đặc trưng.
-    - Dựa trên: tệp data/min_max.json (tim_kiem.tinh_min_max ghi ra)
-      + kiểm tra tên cột đúng thứ tự TEN_COT
-      + trả về hai mảng min, max
-    - Ứng dụng: tham số chuẩn hóa min-max cho ảnh truy vấn và ảnh trong CSDL. Không lưu thành
-      bảng vì đây là tham số của cả hệ thống, không phải dữ liệu của từng ảnh.
-    - Cách khác: SELECT MIN(), MAX() mỗi lần (thang đổi khi thêm ảnh).
+    - File: csdl.py. Dùng để: đọc tham số min, max đã lưu của 39 đặc trưng.
+    - Dựa trên: đọc data/min_max.json và kiểm tra khớp thứ tự TEN_COT.
+    - Ứng dụng: giữ cố định thang chuẩn hóa min-max cho CSDL và ảnh truy vấn.
+    - Cách khác: tính lại SELECT MIN(), MAX() mỗi lần (làm đổi thang khi thêm ảnh).
     """
     with open(XL.TEP_MIN_MAX, encoding="utf-8") as f:
         p = json.load(f)
@@ -178,13 +164,10 @@ def doc_min_max():
 
 def doc_thuoc_tinh():
     """
-    - File: csdl.py. Dùng để: lấy mô tả 39 đặc trưng cho giao diện.
-    - Dựa trên: ghép hằng số và tệp min, max
-      + ký hiệu X0 – X38, tên tiếng Việt (trich_rut.TEN_DAC_TRUNG), bộ thuộc tính (trich_rut.BO)
-      + vai trò tìm tương đồng hay khác biệt (trich_rut.VAI_TRO, Bảng 2.1)
-      + min, max từ min_max.json
-    - Ứng dụng: giao diện ghi tên đặc trưng và chia phần giải thích "giống ở đâu".
-    - Cách khác: bảng từ điển dữ liệu riêng (đã bỏ khi rút về 2 bảng).
+    - File: csdl.py. Dùng để: tổng hợp thông tin mô tả 39 đặc trưng cho giao diện.
+    - Dựa trên: ghép ký hiệu X0–X38, tên tiếng Việt, nhóm bộ, vai trò và min/max.
+    - Ứng dụng: hiển thị tên, phân nhóm và giải thích đặc trưng trên giao diện.
+    - Cách khác: tạo thêm bảng từ điển dữ liệu riêng trong CSDL.
     """
     mn, mx = doc_min_max()
     return [dict(ten_cot=ten, ky_hieu=f"X{j}", ten_dac_trung=TR.TEN_DAC_TRUNG[j],
@@ -197,12 +180,10 @@ def doc_thuoc_tinh():
 
 def doc_anh(con, ma_anh):
     """
-    - File: csdl.py. Dùng để: đọc thông tin chung của một ảnh theo mã ảnh.
-    - Dựa trên: lệnh SQL_ANH
-      + SELECT ... FROM anh WHERE ma_anh = ? (dấu ? là tham số, chống lỗi chèn chuỗi SQL)
-      + trả về dict gồm mã, đường dẫn, rộng, cao, định dạng, ngày nạp; không có thì None
-    - Ứng dụng: giao diện lấy đường dẫn ảnh của 5 kết quả để hiển thị.
-    - Cách khác: JOIN anh với dac_trung một lần cho cả 5 ảnh.
+    - File: csdl.py. Dùng để: lấy thông tin tổng quát của một ảnh theo ma_anh.
+    - Dựa trên: truy vấn tham số hóa SQL_ANH (chống SQL injection), trả về dict hoặc None.
+    - Ứng dụng: lấy đường dẫn ảnh của top-5 kết quả để hiển thị.
+    - Cách khác: JOIN bảng anh với dac_trung trong một lần truy vấn.
     """
     r = con.execute(SQL_ANH, (ma_anh,)).fetchone()
     return None if r is None else dict(zip(["ma_anh", "duong_dan", "rong", "cao", "dinh_dang", "ngay_nap"], r))
@@ -223,13 +204,10 @@ CAU_KIEM_TRA = [
 
 def kiem_tra(tep_csdl=XL.TEP_CSDL):
     """
-    - File: csdl.py. Dùng để: kiểm tra toàn vẹn CSDL sau khi nạp (Bảng 3.4, Báo cáo 2).
-    - Dựa trên: các câu lệnh SQL trong CAU_KIEM_TRA và 3 phép thử thêm
-      + số ảnh bằng số vector, không có ảnh thiếu vector hay vector mồ côi (LEFT JOIN)
-      + 39 cột đúng tên; min, max đã lưu bằng SELECT MIN(), MAX()
-      + chèn vector của ảnh không có thật phải bị khóa ngoại từ chối
-    - Ứng dụng: chứng minh dữ liệu đúng, in "DAT" hoặc "KHONG DAT".
-    - Cách khác: kiểm tra bằng mắt.
+    - File: csdl.py. Dùng để: kiểm tra toàn vẹn dữ liệu CSDL sau khi nạp.
+    - Dựa trên: chạy CAU_KIEM_TRA (đếm số dòng, LEFT JOIN), đối chiếu tên cột, min/max và thử vi phạm FK.
+    - Ứng dụng: xác nhận CSDL đạt chuẩn (DAT/KHONG DAT) cho báo cáo.
+    - Cách khác: kiểm tra thủ công từng bảng.
     """
     con = ket_noi(tep_csdl)
     kq = {}
@@ -267,13 +245,10 @@ def kiem_tra(tep_csdl=XL.TEP_CSDL):
 # ---------------------------------------------------------------- nạp thêm ảnh
 def them_anh(tep, tep_csdl=XL.TEP_CSDL):
     """
-    - File: csdl.py. Dùng để: nạp thêm một ảnh mới mà không tạo lại CSDL.
-    - Dựa trên: đúng đường đi của ảnh trong CSDL, trong một giao dịch
-      + qua đủ 6 bước tiền xử lý, không đạt thì từ chối, không ghi gì
-      + trích 39 đặc trưng, mã mới = số lớn nhất hiện có + 1
-      + INSERT bảng anh, bảng dac_trung, lưu tệp; lỗi thì hủy toàn bộ (ROLLBACK)
-    - Ứng dụng: mở rộng CSDL. min, max giữ cố định, giá trị vượt ngoài được kẹp về [0; 1].
-    - Cách khác: tạo lại toàn bộ CSDL.
+    - File: csdl.py. Dùng để: nạp thêm một ảnh mới vào CSDL hiện có.
+    - Dựa trên: chạy tiền xử lý B1–B6, trích 39 đặc trưng rồi ghi cả 2 bảng và tệp trong một giao dịch.
+    - Ứng dụng: mở rộng CSDL mà vẫn giữ nguyên thang chuẩn hóa min_max.json.
+    - Cách khác: chạy lại tao_csdl cho toàn bộ ảnh.
     """
     kq = TXL.xu_ly_mot_anh(tep)
     if not kq["dat"]:

@@ -43,12 +43,9 @@ VAI_TRO = ["tuong_dong"] * 2 + ["khac_biet"] * 5 + ["tuong_dong"] * 32
 def dac_trung_hinh_hoc(moc):
     """
     - File: trich_rut.py. Dùng để: tính 5 đặc trưng hình học X0 – X4.
-    - Dựa trên: tỉ số hai khoảng cách giữa điểm mốc (d: Euclid, dY: theo trục đứng)
-      + X0 = d(P0,P16)/dY(P27,P8), X1 = d(P0,P16)/d(P4,P12)
-      + X2 = d(hai tâm mắt)/d(P0,P16), X3 = d(P31,P35)/d(hai tâm mắt)
-      + X4 = dY(P27,P33)/dY(P27,P8)
-    - Ứng dụng: tỉ số không đổi khi mặt to, nhỏ; X0, X1 tìm tương đồng, X2 – X4 tìm khác biệt.
-    - Cách khác: đo khoảng cách tuyệt đối (phụ thuộc cỡ mặt).
+    - Dựa trên: các tỉ số khoảng cách giữa điểm mốc (khung mặt, gò má/hàm, mắt, mũi).
+    - Ứng dụng: bất biến theo tỉ lệ mặt; X0–X1 tìm tương đồng, X2–X4 tìm khác biệt.
+    - Cách khác: dùng khoảng cách tuyệt đối (bị phụ thuộc kích thước mặt).
     """
     trai, phai = XL.tam_hai_mat(moc)
     rong_mat = XL.khoang_cach_diem(moc[0], moc[16])           # bề rộng mặt ngang thái dương
@@ -71,11 +68,9 @@ def dac_trung_hinh_hoc(moc):
 def vung_cam(moc):
     """
     - File: trich_rut.py. Dùng để: tạo mặt nạ vùng cằm – miệng.
-    - Dựa trên: đa giác nối 6 điểm mốc
-      + P33 (đáy mũi), P54 và P48 (hai khóe miệng), P12 và P4 (quai hàm), P8 (đỉnh cằm)
-      + tô đa giác bằng quy tắc chẵn – lẻ (xu_ly_anh.mat_na_da_giac)
-    - Ứng dụng: vùng tính X5 (phương sai LBP), phân biệt cằm – miệng nhẵn hay nhiều chi tiết.
-    - Cách khác: hình chữ nhật bao quanh miệng, đơn giản hơn nhưng lẫn má và nền.
+    - Dựa trên: tô đa giác 6 điểm mốc (33, 54, 12, 8, 4, 48) bằng mat_na_da_giac.
+    - Ứng dụng: khoanh vùng tính X5 (phương sai LBP cằm – miệng).
+    - Cách khác: dùng hình chữ nhật bao miệng (dễ lẫn má và nền).
     """
     return XL.mat_na_da_giac(moc[[33, 54, 12, 8, 4, 48]])
 
@@ -84,12 +79,10 @@ def vung_cam(moc):
 
 def vung_long_may(moc):
     """
-    - File: trich_rut.py. Dùng để: tạo hai mặt nạ vùng lông mày (trái, phải ảnh).
-    - Dựa trên: hộp chữ nhật bao các điểm mốc lông mày
-      + trái ảnh: điểm 17 – 21; phải ảnh: điểm 22 – 26
-      + nới lên và xuống 0,15 x khoảng cách hai mắt (9,6 px) để lấy trọn bề dày lông mày
-    - Ứng dụng: vùng tính X6 (mật độ lông mày).
-    - Cách khác: đa giác ôm sát lông mày, chính xác hơn nhưng phức tạp và dễ hụt.
+    - File: trich_rut.py. Dùng để: tạo hai mặt nạ vùng lông mày trái và phải.
+    - Dựa trên: hộp bao điểm 17–21 và 22–26, nới dọc 0,15 lần khoảng cách hai mắt.
+    - Ứng dụng: khoanh vùng tính X6 (mật độ lông mày).
+    - Cách khác: đa giác ôm sát từng lông mày (dễ bị hụt).
     """
     trai, phai = XL.tam_hai_mat(moc)
     noi = 0.15 * XL.khoang_cach_diem(trai, phai)
@@ -106,12 +99,10 @@ def vung_long_may(moc):
 
 def vung_da(moc):
     """
-    - File: trich_rut.py. Dùng để: tạo mặt nạ vùng da để tính màu.
-    - Dựa trên: ghép 3 vùng từ điểm mốc
-      + má trái: đa giác điểm 1, 2, 3, 31, 40, 41; má phải: 15, 14, 13, 35, 47, 46
-      + trán: chữ nhật từ x(P19) đến x(P24), cách đỉnh lông mày 0,10 – 0,45 lần khoảng cách hai mắt
-    - Ứng dụng: Color Histogram chỉ đo màu da, không lẫn mắt, lông mày, miệng.
-    - Cách khác: lọc da theo ngưỡng màu, dễ lẫn tóc và nền.
+    - File: trich_rut.py. Dùng để: tạo mặt nạ vùng da mặt.
+    - Dựa trên: hợp của 2 đa giác má trái/phải và vùng chữ nhật trán phía trên lông mày.
+    - Ứng dụng: tính Color Histogram trên đúng vùng da, tránh mắt, lông mày và miệng.
+    - Cách khác: lọc da theo ngưỡng màu (dễ lẫn tóc và nền).
     """
     trai, phai = XL.tam_hai_mat(moc)
     d = XL.khoang_cach_diem(trai, phai)
@@ -128,12 +119,9 @@ def vung_da(moc):
 def dac_trung_ket_cau(xam, moc, co_du_lieu):
     """
     - File: trich_rut.py. Dùng để: tính 2 đặc trưng kết cấu X5, X6.
-    - Dựa trên: mã LBP và ngưỡng Otsu (xu_ly_anh.py)
-      + X5 = phương sai mã LBP vùng cằm – miệng = (1/N) tổng (c_i - mu)^2, miền [0; 16256,25]
-      + X6 = số điểm "sợi lông" / số điểm vùng lông mày, trung bình hai bên, miền [0; 1]
-      + "sợi lông": tối hơn hoặc bằng ngưỡng Otsu và mã LBP khác 0, 255
-    - Ứng dụng: tìm khác biệt về bề mặt. co_du_lieu loại phần trắng thêm vào khi căn chỉnh.
-    - Cách khác: GLCM, Gabor.
+    - Dựa trên: phương sai mã LBP vùng cằm (X5) và mật độ điểm tối Otsu có LBP khác 0, 255 ở lông mày (X6).
+    - Ứng dụng: phân biệt độ nhẵn/nhiều chi tiết cằm và độ rậm lông mày (bỏ vùng rìa trắng).
+    - Cách khác: dùng GLCM hoặc bộ lọc Gabor.
     """
     ma = XL.ma_lbp(xam)
 
@@ -160,12 +148,10 @@ def dac_trung_ket_cau(xam, moc, co_du_lieu):
 # ---------------------------------------------------------------- màu sắc
 def o_hs(h, s):
     """
-    - File: trich_rut.py. Dùng để: xếp mỗi điểm da vào một ô H và một ô S.
-    - Dựa trên: lượng tử hóa đều trong dải màu da
-      + H: 8 ô đều trong 0 – 40 độ, mỗi ô 5 độ; H >= 330 (đỏ sát 360) vào ô đầu, 40 – 330 vào ô cuối
-      + S: 4 ô đều trong [0; 1], mỗi ô 0,25; S = 1 thuộc ô cuối
-    - Ứng dụng: tạo 32 ô của Color Histogram (X7 – X38).
-    - Cách khác: chia đều 0 – 360 độ, nhưng da chỉ nằm ở vài ô đầu.
+    - File: trich_rut.py. Dùng để: lượng tử hóa (H, S) của điểm da vào 8 x 4 ô.
+    - Dựa trên: chia H (0–40° mỗi ô 5°, H >= 330° gộp ô đầu) và S ([0; 1] thành 4 ô).
+    - Ứng dụng: đánh chỉ số 32 ô cho Color Histogram (X7 – X38).
+    - Cách khác: chia đều cả vòng 0–360° (lãng phí nhiều ô trống).
     """
     o_h = np.floor(h / (H_MAX / SO_O_H)).astype(int)            # H / 5 độ -> chỉ số ô
     o_h = np.where(h >= 330.0, 0, np.clip(o_h, 0, SO_O_H - 1))
@@ -178,12 +164,9 @@ def o_hs(h, s):
 def dac_trung_mau(rgb, moc, co_du_lieu):
     """
     - File: trich_rut.py. Dùng để: tính 32 đặc trưng màu X7 – X38.
-    - Dựa trên: Color Histogram chuẩn hóa (slide bài 11 tr.9; Guojun Lu tr.133–134)
-      + đổi các điểm da sang HSV, xếp vào 8 x 4 ô (H, S), bỏ kênh V
-      + h_k = n_k / N: tỉ lệ điểm da rơi vào ô k, tổng 32 giá trị bằng 1
-      + thứ tự ô k = (ô H) * 4 + (ô S)
-    - Ứng dụng: tìm tương đồng về tông da, ít phụ thuộc ánh sáng.
-    - Cách khác: color moments (trung bình, độ lệch chuẩn).
+    - Dựa trên: Color Histogram chuẩn hóa n_k / N trên 32 ô (H, S) của vùng da, bỏ kênh V.
+    - Ứng dụng: mô tả tông da ổn định, ít phụ thuộc độ sáng.
+    - Cách khác: dùng color moments (trung bình, độ lệch chuẩn).
     """
     da = vung_da(moc) & co_du_lieu
     h, s, _ = XL.rgb_sang_hsv(rgb[da])
@@ -197,13 +180,10 @@ def dac_trung_mau(rgb, moc, co_du_lieu):
 # ---------------------------------------------------------------- ghép vector
 def trich_vector(rgb, xam, moc):
     """
-    - File: trich_rut.py. Dùng để: tạo vector 39 chiều của một ảnh đã tiền xử lý.
-    - Dựa trên: ghép 3 bộ thuộc tính theo đúng thứ tự TEN_COT
-      + 5 hình học + 2 kết cấu + 32 màu sắc = 39 giá trị gốc
-      + điểm trắng tuyệt đối (255, 255, 255) là nền, không đưa vào thống kê
-    - Ứng dụng: dùng chung cho ảnh nạp vào CSDL và ảnh truy vấn, nên hai bên được tính
-      theo cùng một cách.
-    - Cách khác: một vector duy nhất từ mạng học sâu (nhóm không dùng).
+    - File: trich_rut.py. Dùng để: ghép thành vector đặc trưng 39 chiều cho một ảnh.
+    - Dựa trên: nối 5 hình học + 2 kết cấu + 32 màu sắc, loại trừ điểm nền trắng (255, 255, 255).
+    - Ứng dụng: dùng chung cho cả ảnh nạp CSDL và ảnh truy vấn để đồng nhất phép tính.
+    - Cách khác: trích vector bằng mạng học sâu.
     """
     moc = np.asarray(moc, dtype=np.float64)
     co_du_lieu = ~(rgb == 255).all(axis=2)       # True = điểm có dữ liệu thật (không phải nền trắng)
@@ -215,12 +195,10 @@ def trich_vector(rgb, xam, moc):
 
 def doc_anh_da_xu_ly(ma):
     """
-    - File: trich_rut.py. Dùng để: đọc ảnh đã tiền xử lý của một mã ảnh để XEM, vẽ hình.
-    - Dựa trên: đọc tệp JPG trong data/tien_xu_ly/da_can_chinh bằng OpenCV
-      + OpenCV trả thứ tự kênh B, G, R nên đảo lại thành R, G, B
-      + trả về (ảnh màu, ảnh xám tính bằng xu_ly_anh.chuyen_xam)
-    - Ứng dụng: giao diện.
-    - Cách khác: không dùng để tính đặc trưng, vì nén JPG làm đổi nhẹ giá trị điểm ảnh.
+    - File: trich_rut.py. Dùng để: đọc ảnh đã tiền xử lý theo mã ảnh để hiển thị.
+    - Dựa trên: đọc JPG từ data/tien_xu_ly/da_can_chinh và đảo kênh BGR -> RGB.
+    - Ứng dụng: phục vụ vẽ minh họa trên giao diện.
+    - Cách khác: không dùng để trích đặc trưng vì nén JPG gây sai số nhẹ.
     """
     rgb = cv2.imread(os.path.join(XL.THU_MUC_DA_CAN_CHINH, ma + ".jpg"), cv2.IMREAD_COLOR)[:, :, ::-1]
     return rgb, np.round(XL.chuyen_xam(rgb)).astype(np.uint8)
@@ -230,12 +208,10 @@ def doc_anh_da_xu_ly(ma):
 
 def doc_diem_moc():
     """
-    - File: trich_rut.py. Dùng để: đọc tọa độ 68 điểm mốc đã lưu của mọi ảnh.
-    - Dựa trên: tệp data/tien_xu_ly/diem_moc.csv
-      + mỗi dòng: mã ảnh + 136 số (x0, y0, ..., x67, y67)
-      + đổi thành ma trận 68 x 2 cho từng ảnh
-    - Ứng dụng: lấy danh sách ảnh đạt tiền xử lý, vẽ điểm mốc trên giao diện.
-    - Cách khác: chạy lại dlib cho từng ảnh, chậm hơn nhiều (khoảng 3,5 phút cả bộ).
+    - File: trich_rut.py. Dùng để: đọc 68 điểm mốc đã lưu của toàn bộ ảnh.
+    - Dựa trên: đọc data/tien_xu_ly/diem_moc.csv và chuyển mỗi hàng thành ma trận 68 x 2.
+    - Ứng dụng: lấy danh sách ảnh đạt và vẽ điểm mốc trên giao diện.
+    - Cách khác: chạy lại dlib cho từng ảnh (chậm hơn nhiều).
     """
     with open(XL.TEP_DIEM_MOC, newline="") as f:
         ds_dong = list(csv.reader(f))[1:]           # bỏ dòng tiêu đề
@@ -246,13 +222,10 @@ def doc_diem_moc():
 
 def chay():
     """
-    - File: trich_rut.py. Dùng để: trích đặc trưng cho cả bộ dữ liệu, lưu data/dac_trung.csv.
-    - Dựa trên: với mỗi ảnh đạt tiền xử lý
-      + chạy lại tien_xu_ly.xu_ly_mot_anh rồi trich_vector ngay trên kết quả
-      + ghi mã ảnh + 39 giá trị, làm tròn 6 chữ số thập phân
-    - Ứng dụng: ảnh trong CSDL và ảnh truy vấn đi đúng cùng một đường, nên so sánh được
-      với nhau. Tệp này là đầu vào của csdl.tao_csdl.
-    - Cách khác: đọc ảnh đã lưu JPG (sai lệch nhẹ do nén).
+    - File: trich_rut.py. Dùng để: trích rút đặc trưng 39 chiều cho cả bộ dữ liệu.
+    - Dựa trên: chạy xu_ly_mot_anh rồi trich_vector cho từng ảnh đạt, ghi ra data/dac_trung.csv.
+    - Ứng dụng: tạo dữ liệu đầu vào đồng nhất cho csdl.tao_csdl.
+    - Cách khác: tính từ ảnh JPG đã nén (dễ sai lệch nhẹ).
     """
     ds_moc = doc_diem_moc()
     with open(XL.TEP_DAC_TRUNG, "w", newline="") as f:
