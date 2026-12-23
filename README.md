@@ -19,7 +19,8 @@ chuan_hoa_anh.py    đưa ảnh mọi định dạng về JPG 256×256 (làm tr�
 data/anh256/        1005 ảnh 256×256 .jpg (man_0001 … man_1005)
 data/               dac_trung.csv, min_max.json, khuon_mat.db (CSDL), danh_gia.csv;
                     tien_xu_ly/ sinh lại được khi chạy; anh_moi/ 2 ảnh dùng khi demo
-data/figs/          2 hình top-5 của hai ảnh demo, 2 hình của phần Đánh giá
+data/figs/          2 hình top-5 của hai ảnh demo, 2 hình của phần Đánh giá;
+                    4 hình của Báo cáo 1 (Hình 1.4, 1.5, 1.6, 2.2)
 models/             shape_predictor_68_face_landmarks.dat (mô hình 68 điểm mốc của dlib, 95 MB)
 bao_cao/            đề bài (.xlsx) và 2 báo cáo đã nộp (.pdf)
 ```
