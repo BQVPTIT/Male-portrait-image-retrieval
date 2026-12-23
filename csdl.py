@@ -10,8 +10,8 @@ Hai bảng:
 Quan hệ: anh 1 - 1 dac_trung qua ma_anh (khóa chính của dac_trung đồng thời là khóa ngoại).
 
 Tham số dùng khi tìm kiếm, không phải dữ liệu của từng ảnh nên không lưu thành bảng:
-    min, max của 39 cột  -> data/min_max.json (tính một lần trên toàn CSDL, giữ cố định để
-                            chuẩn hóa ảnh truy vấn; kiem_tra đối chiếu với SELECT MIN(), MAX())
+    min, max của 39 cột  -> data/min_max.json (tính trên toàn CSDL, them_anh tự tính lại khi có ảnh mới;
+                            dùng chung cho ảnh truy vấn; kiem_tra đối chiếu với SELECT MIN(), MAX())
     trọng số 3 bộ (1/3)  -> hằng số tim_kiem.TRONG_SO
     tên, vai trò X0-X38  -> hằng số trich_rut.TEN_DAC_TRUNG, trich_rut.VAI_TRO
 
@@ -151,8 +151,8 @@ def doc_min_max():
     """
     - File: csdl.py. Dùng để: đọc tham số min, max đã lưu của 39 đặc trưng.
     - Dựa trên: đọc data/min_max.json và kiểm tra khớp thứ tự TEN_COT.
-    - Ứng dụng: giữ cố định thang chuẩn hóa min-max cho CSDL và ảnh truy vấn.
-    - Cách khác: tính lại SELECT MIN(), MAX() mỗi lần (làm đổi thang khi thêm ảnh).
+    - Ứng dụng: dùng chung một thang chuẩn hóa min-max cho CSDL và ảnh truy vấn.
+    - Cách khác: tính lại SELECT MIN(), MAX() ở mỗi lượt tìm kiếm.
     """
     with open(XL.TEP_MIN_MAX, encoding="utf-8") as f:
         p = json.load(f)
@@ -243,11 +243,29 @@ def kiem_tra(tep_csdl=XL.TEP_CSDL):
 
 
 # ---------------------------------------------------------------- nạp thêm ảnh
+def cap_nhat_min_max(tep_csdl=XL.TEP_CSDL):
+    """
+    - File: csdl.py. Dùng để: tính lại min, max của 39 đặc trưng và ghi đè data/min_max.json.
+    - Dựa trên: lệnh SQL_MIN_MAX (SELECT MIN, MAX từng cột) trên giá trị gốc trong bảng dac_trung.
+    - Ứng dụng: them_anh tự gọi sau khi nạp ảnh, để thang chuẩn hóa luôn khớp với CSDL.
+    - Cách khác: giữ min, max cũ và kẹp giá trị vượt khoảng về [0; 1].
+    """
+    con = ket_noi(tep_csdl)
+    hang = con.execute(SQL_MIN_MAX).fetchone()
+    con.close()
+    mn, mx = list(hang[0::2]), list(hang[1::2])
+    with open(XL.TEP_MIN_MAX, "w", encoding="utf-8") as f:
+        json.dump({"ten": TR.TEN_COT, "min": mn, "max": mx}, f, indent=1)
+    return mn, mx
+
+
+
+
 def them_anh(tep, tep_csdl=XL.TEP_CSDL):
     """
     - File: csdl.py. Dùng để: nạp thêm một ảnh mới vào CSDL hiện có.
     - Dựa trên: chạy tiền xử lý B1–B6, trích 39 đặc trưng rồi ghi cả 2 bảng và tệp trong một giao dịch.
-    - Ứng dụng: mở rộng CSDL mà vẫn giữ nguyên thang chuẩn hóa min_max.json.
+    - Ứng dụng: mở rộng CSDL, nạp xong tự gọi cap_nhat_min_max để cập nhật min_max.json.
     - Cách khác: chạy lại tao_csdl cho toàn bộ ảnh.
     """
     kq = TXL.xu_ly_mot_anh(tep)
@@ -273,6 +291,7 @@ def them_anh(tep, tep_csdl=XL.TEP_CSDL):
                 csv.writer(f).writerow([ma] + [f"{x:.3f}" for x in kq["moc"].ravel()])
     finally:
         con.close()
+    cap_nhat_min_max(tep_csdl)
     return ma, "da nap"
 
 

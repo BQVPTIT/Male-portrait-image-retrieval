@@ -3,7 +3,7 @@ tim_kiem.py - Chuẩn hóa đặc trưng và tìm 5 ảnh giống ảnh truy v�
 
 - Quy trình tìm kiếm:
   + 1. Chuẩn hóa min-max từng chiều: x' = (x - min) / (max - min)
-       (min, max tính một lần trên toàn CSDL, lưu ở data/min_max.json)
+       (min, max tính trên toàn CSDL, lưu ở data/min_max.json)
   + 2. Khoảng cách từng bộ: D_bộ = căn(tổng (q'_i - x'_i)^2) / căn(n_bộ), n = 5, 2, 32
   + 3. Khoảng cách chung: D = (D_hình_học + D_kết_cấu + D_màu_sắc) / 3   (TRONG_SO = 1/3)
   + 4. Độ tương đồng: S = 1 / (1 + D)   (D = 0 thì S = 1; D càng lớn S càng nhỏ)
@@ -44,7 +44,7 @@ def tinh_min_max(X):
     """
     - File: tim_kiem.py. Dùng để: tính và lưu min, max từng chiều đặc trưng.
     - Dựa trên: lấy min, max theo cột (axis=0) và ghi vào data/min_max.json.
-    - Ứng dụng: tạo bộ tham số chuẩn hóa cố định dùng chung cho CSDL và truy vấn.
+    - Ứng dụng: tạo bộ tham số chuẩn hóa dùng chung cho CSDL và truy vấn.
     - Cách khác: chuẩn hóa Z-score (lưu trung bình và độ lệch chuẩn).
     """
     mn, mx = X.min(axis=0), X.max(axis=0)
@@ -58,7 +58,7 @@ def tinh_min_max(X):
 def doc_min_max():
     """
     - File: tim_kiem.py. Dùng để: đọc lại bộ tham số min, max đã lưu.
-    - Dựa trên: gọi csdl.doc_min_max() từ data/min_max.json cố định.
+    - Dựa trên: gọi csdl.doc_min_max() từ data/min_max.json.
     - Ứng dụng: đảm bảo vector truy vấn và CSDL dùng chung một thang đo ở xep_hang và danh_gia.py.
     - Cách khác: truy vấn lại MIN(), MAX() mỗi lượt tìm kiếm.
     """

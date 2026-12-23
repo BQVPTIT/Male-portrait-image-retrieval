@@ -10,6 +10,7 @@ tien_xu_ly.py       tiền xử lý 6 bước: đọc → xám → độ nét �
                     làm vuông ảnh truy vấn chưa đúng 256×256
 trich_rut.py        vector đặc trưng 39 chiều (5 hình học + 2 kết cấu + 32 màu)
 csdl.py             CSDL SQLite 2 bảng (anh 1–1 dac_trung qua khóa ngoại ma_anh): tạo, nạp, kiểm tra, thêm ảnh
+                    (thêm ảnh xong tự tính lại min_max.json)
 tim_kiem.py         chuẩn hóa min-max, khoảng cách từng bộ, S = 1/(1+D), top-5 (đọc dữ liệu từ CSDL)
 danh_gia.py         phép thử ảnh biến đổi (8 kiểu × 1005 ảnh) → data/danh_gia.csv
 giao_dien.py        giao diện demo Tkinter
