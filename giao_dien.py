@@ -92,7 +92,9 @@ def so_x(k, x):
 
 def mau_gan(d):
     """Chọn màu nền ô theo độ chênh d = |q′ − x′| (càng gần 0 càng xanh)."""
+    # t = 1 khi hai giá trị trùng nhau, t = 0 khi chênh từ NGUONG_TO trở lên
     t = min(max(1.0 - d / NGUONG_TO, 0.0), 1.0)
+    # pha từ màu trắng (a) sang màu xanh (b) theo t
     a, b = np.array([255, 255, 255]), np.array([int(XANH_GAN[i:i + 2], 16) for i in (1, 3, 5)])
     return "#%02x%02x%02x" % tuple(int(round(c)) for c in a + t * (b - a))
 
@@ -101,7 +103,9 @@ def mau_gan(d):
 
 def o_mau(k):
     """Ghi khoảng H, S của bin thứ k (0 – 31) trong Color Histogram: k = 4 × (ô H) + (ô S)."""
+    # k chia 4: thương là ô H, dư là ô S
     i, j = divmod(k, TR.SO_O_S)
+    # ô H cuối gom mọi sắc độ từ 35 đến 330 độ
     h = "35–330°" if i == TR.SO_O_H - 1 else f"{i * 5}–{i * 5 + 5}°"
     s = [f"{x:g}".replace(".", ",") for x in (j * 0.25, j * 0.25 + 0.25)]
     return f"H {h}, S {s[0]}–{s[1]}"
@@ -122,18 +126,22 @@ def ve_duong_do(anh, moc):
     but = ImageDraw.Draw(hinh)
     trai, phai = XL.tam_hai_mat(moc)
     x27 = moc[27, 0]
+    # hai đầu của 6 đoạn đo, cùng thứ tự với DOAN_DO
     doan = [(moc[0], moc[16]), ((x27, moc[27, 1]), (x27, moc[8, 1])), (moc[4], moc[12]), (trai, phai),
             (moc[31], moc[35]), ((x27 + 9, moc[27, 1]), (x27 + 9, moc[33, 1]))]
+    # vẽ từng đoạn bằng màu riêng
     for (a, b), (_, mau, _) in zip(doan, DOAN_DO):
         but.line([tuple(a), tuple(b)], fill=rgb_hex(mau), width=2)
     try:
         f = ImageFont.truetype("arial.ttf", 8)
     except OSError:
         f = ImageFont.load_default()
+    # đánh dấu và ghi số các điểm mốc được dùng để đo
     for k in (0, 4, 8, 12, 16, 27, 31, 33, 35):
         x, y = moc[k]
         but.ellipse([x - 2, y - 2, x + 2, y + 2], fill=(255, 255, 0), outline=(0, 0, 0))
         but.text((x + 3, y - 9), str(k), fill=(0, 0, 0), font=f)
+    # đánh dấu tâm hai mắt
     for p in (trai, phai):
         but.ellipse([p[0] - 2, p[1] - 2, p[0] + 2, p[1] + 2], fill=(255, 255, 0), outline=(0, 0, 0))
     return hinh
@@ -144,11 +152,13 @@ def ve_duong_do(anh, moc):
 def ve_vung(anh, moc, ds_vung):
     """Tô các vùng tính đặc trưng X5, X6, X7 – X38 lên ảnh đã căn chỉnh."""
     hinh = anh.astype(np.float64)
+    # điểm trắng tuyệt đối là nền đã lọc
     co_du_lieu = ~(anh == 255).all(axis=2)
     lm = TR.vung_long_may(moc)
     mat_na = {"cam": TR.vung_cam(moc), "long_may": lm[0] | lm[1], "da": TR.vung_da(moc)}
     for ten in ds_vung:
         m = mat_na[ten] & co_du_lieu
+        # pha nửa màu ảnh, nửa màu của vùng để vẫn nhìn thấy da bên dưới
         hinh[m] = 0.5 * hinh[m] + 0.5 * np.array(rgb_hex(VUNG[ten][1]))
     return Image.fromarray(np.clip(np.round(hinh), 0, 255).astype(np.uint8))
 
@@ -164,13 +174,16 @@ class UngDung:
                         f"{min(880, cua_so.winfo_screenheight() - 80)}+10+10")
         cua_so.configure(bg=NEN)
 
+        # nạp dữ liệu từ CSDL: mã ảnh, vị trí từng mã, thông tin 39 đặc trưng, giá trị trung bình
         self.ds_ma, X_csdl = TK.doc_vector_csdl()
         self.vi_tri = {m: i for i, m in enumerate(self.ds_ma)}
         self.tt = CSDL.doc_thuoc_tinh()
         self.trung_binh = X_csdl.mean(axis=0)
         cua_so.option_add("*TCombobox*Listbox.font", F_CHU)
+        # dò thử trên ảnh đen để nạp sẵn mô hình dlib, lần tìm đầu tiên đỡ chờ
         TXL.tim_diem_moc(np.zeros((64, 64), dtype=np.uint8))
 
+        # trạng thái: kết quả tìm gần nhất, lỗi, ảnh đang chọn để so sánh, ảnh tk đang giữ
         self.ket_qua = None
         self.lan_tim_cuoi = None
         self.loi = None
@@ -193,6 +206,7 @@ class UngDung:
 
         tk.Frame(cua_so, bg=VIEN, height=1).pack(fill="x")
 
+        # mỗi tab một trang cuộn riêng và một hàm vẽ riêng
         than = tk.Frame(cua_so, bg=NEN)
         than.pack(fill="both", expand=True)
         self.trang = {ma: self.trang_cuon(than) for ma, _ in DS_TAB}
@@ -207,6 +221,7 @@ class UngDung:
 
     def trang_cuon(self, cha):
         """Tạo một trang có thanh cuộn dọc."""
+        # tkinter không cuộn được Frame nên đặt Frame bên trong một Canvas
         ngoai = tk.Frame(cha, bg=NEN)
         canvas = tk.Canvas(ngoai, bg=NEN, highlightthickness=0)
         cuon = tk.Scrollbar(ngoai, orient="vertical", command=canvas.yview)
@@ -215,6 +230,7 @@ class UngDung:
         canvas.pack(side="left", fill="both", expand=True)
         trong = tk.Frame(canvas, bg=NEN)
         cua = canvas.create_window((0, 0), window=trong, anchor="nw")
+        # nội dung đổi cỡ thì cập nhật vùng cuộn; cửa sổ đổi cỡ thì giãn nội dung theo
         trong.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
         canvas.bind("<Configure>", lambda e: canvas.itemconfigure(cua, width=e.width))
         return dict(ngoai=ngoai, canvas=canvas, trong=trong)
@@ -225,6 +241,7 @@ class UngDung:
     def cuon_chuot(self, e):
         """Cuộn trang đang hiện bằng con lăn chuột."""
         c = self.trang[self.tab_hien]["canvas"]
+        # chỉ cuộn khi nội dung dài hơn cửa sổ
         if c.bbox("all") and c.bbox("all")[3] > c.winfo_height():
             c.yview_scroll(-3 * int(e.delta / 120), "units")
 
@@ -233,9 +250,11 @@ class UngDung:
 
     def chuyen_tab(self, ma):
         """Chuyển sang tab ma và vẽ lại nội dung theo trạng thái hiện tại."""
+        # tô nổi nút của tab đang chọn
         for m, nhan_tab in self.nut_tab.items():
             dang_chon = (m == ma)
             nhan_tab.configure(bg=NEN_TAB if dang_chon else THE, fg=NHAN if dang_chon else CHU_TAB)
+        # ẩn trang cũ, hiện trang mới, vẽ lại và cuộn về đầu
         if self.tab_hien:
             self.trang[self.tab_hien]["ngoai"].pack_forget()
         self.tab_hien = ma
@@ -325,6 +344,7 @@ class UngDung:
         """Vẽ thanh tiến độ nhỏ thể hiện mức gần (0 – 100%)."""
         cv = tk.Canvas(cha, width=rong, height=cao, bg=THE, highlightthickness=0)
         cv.create_rectangle(0, 0, rong, cao, fill=VIEN, outline="")
+        # độ dài phần tô màu theo phần trăm, tối thiểu 2 pixel
         w = max(2, int(round(rong * min(max(ty_le, 0.0), 100.0) / 100.0)))
         cv.create_rectangle(0, 0, w, cao, fill=mau, outline="")
         return cv
@@ -347,11 +367,13 @@ class UngDung:
 
     def anh(self, hinh, co, ma_tab):
         """Đổi đường dẫn / mảng numpy / Pillow Image thành PhotoImage cỡ co x co."""
+        # nhận đường dẫn, mảng numpy hoặc ảnh Pillow
         if isinstance(hinh, str):
             hinh = Image.open(hinh).convert("RGB")
         elif isinstance(hinh, np.ndarray):
             hinh = Image.fromarray(hinh)
         anh_tk = ImageTk.PhotoImage(hinh.resize((co, co)))
+        # phải giữ tham chiếu, nếu không Python dọn mất và ảnh không hiện
         self.giu.setdefault(ma_tab, []).append(anh_tk)
         return anh_tk
 
@@ -407,6 +429,7 @@ class UngDung:
 
     def ve_so_lieu_csdl(self, cha):
         """Vẽ 3 thẻ số đếm trực tiếp từ khuon_mat.db: số ảnh, số vector, số đặc trưng."""
+        # đếm trực tiếp bằng SQL trên CSDL
         con = CSDL.ket_noi()
         so_anh = con.execute("SELECT COUNT(*) FROM anh").fetchone()[0]
         so_vec = con.execute("SELECT COUNT(*) FROM dac_trung").fetchone()[0]
@@ -434,6 +457,7 @@ class UngDung:
             return
         self.che_do_anh.set(che_do)
         self.ve_nut_che_do_anh()
+        # đã có kết quả thì vẽ lại 5 thẻ với kiểu ảnh mới
         if self.lan_tim_cuoi is not None:
             self.ve_tim_kiem(self.lan_tim_cuoi)
 
@@ -455,6 +479,7 @@ class UngDung:
         tep = filedialog.askopenfilename(title="Chọn ảnh trong CSDL", initialdir=XL.THU_MUC_ANH_GOC,
                                           filetypes=[("Ảnh JPG", "*.jpg")])
         if tep:
+            # tên tệp chính là mã ảnh; ảnh có trong CSDL thì bỏ chính nó khỏi kết quả
             ma = os.path.splitext(os.path.basename(tep))[0]
             self.tim(tep, bo_qua=ma if ma in self.vi_tri else None)
 
@@ -463,16 +488,20 @@ class UngDung:
 
     def tim(self, tep, bo_qua=None):
         """Chạy luồng tìm kiếm bắt buộc: kiểm tra JPG -> làm vuông -> B1–B6 -> trích 39 đặc trưng -> xếp hạng."""
+        # báo đang xử lý và đổi con trỏ chuột sang dạng chờ
         self.xoa(self.khung_ket_qua)
         self.chu(self.khung_ket_qua, "Đang tiền xử lý và tìm kiếm…", fg=XAM).pack(fill="x", pady=8)
         self.cua_so.config(cursor="watch")
         self.cua_so.update()
         try:
+            # r gom mọi thông tin của lần tìm này
             r = dict(tep_goc=tep, tep=tep, bo_qua=bo_qua, kq={}, lam_vuong=False)
             self.ket_qua, self.loi, self.chon = None, None, 0
             self.lan_tim_cuoi = r
+            # 1. đọc ảnh, không phải JPG thì để None cho bước B1 báo lỗi
             rgb = TXL.doc_rgb(tep) if TXL.la_jpg(tep) else None
             r["co_goc"] = None if rgb is None else (rgb.shape[1], rgb.shape[0])
+            # 2. ảnh chưa đúng 256 x 256: cắt vuông quanh mặt, lưu ra tệp tạm rồi dùng tệp đó
             if rgb is not None and rgb.ndim == 3 and rgb.shape[:2] != (XL.CANH_ANH, XL.CANH_ANH):
                 tam = os.path.join(tempfile.gettempdir(), "nhom19_truy_van.jpg")
                 ok, ly_do = TXL.lam_vuong(tep, tam)
@@ -480,12 +509,16 @@ class UngDung:
                     return self.bao_loi(ly_do, r)
                 r["lam_vuong"] = True
                 r["tep"] = tam
+            # 3. tiền xử lý B1 - B6, giữ ảnh từng bước để vẽ ở tab Xử lý
             kq = TXL.xu_ly_mot_anh(r["tep"], giu_trung_gian=True)
             r["kq"] = kq
             if not kq["dat"]:
                 return self.bao_loi(kq["ly_do"], r)
+            # 4. trích vector 39 chiều
             r["v"] = TR.trich_vector(kq["rgb"], kq["xam"], kq["moc"])
+            # 5. so với mọi ảnh trong CSDL và xếp hạng
             r["xh"] = TK.xep_hang(r["v"], bo_qua=bo_qua)
+            # 6. lấy thông tin 5 ảnh đầu từ bảng anh rồi vẽ kết quả
             con = CSDL.ket_noi()
             r["anh_top"] = [CSDL.doc_anh(con, r["xh"]["ds_ma"][i]) for i in r["xh"]["top"]]
             con.close()
@@ -501,6 +534,7 @@ class UngDung:
         """Ghi thông báo lỗi khi ảnh không đạt tiền xử lý và vẽ lại màn hình tìm kiếm."""
         kq = r["kq"]
         so_mat = kq.get("so_mat")
+        # đổi mã lý do thành câu tiếng Việt, điền số đo thực tế vào câu
         self.loi = LY_DO.get(ly_do, ly_do).format(
             do_net=so(kq.get("do_net") or 0, 1), lech_moc=so(kq.get("lech_moc") or 0, 3),
             so_mat=f" (tìm thấy {so_mat} khuôn mặt)" if so_mat != "" and so_mat is not None else "")
@@ -511,8 +545,10 @@ class UngDung:
 
     def tom_tat_giong(self, i):
         """Viết dòng 'Giống: …' trên thẻ kết quả: các bộ có D nhỏ hơn ít nhất NGUONG_GIONG % số ảnh CSDL."""
+        # mỗi bộ: ảnh này gần hơn bao nhiêu % số ảnh trong CSDL
         ty_le = {b: self.gan_hon(b, i) for b in TR.BO}
         giong = [LOI_BO[b] for b in TR.BO if ty_le[b] >= NGUONG_GIONG]
+        # không bộ nào đạt ngưỡng thì nêu bộ gần nhất
         return ("Giống: " + noi_loi(giong)) if giong else ("Gần nhất: " + LOI_BO[max(ty_le, key=ty_le.get)])
 
 
@@ -521,6 +557,7 @@ class UngDung:
     def gan_hon(self, b, i):
         """Tính % số ảnh được xét trong CSDL có D_b lớn hơn ảnh i."""
         xh = self.ket_qua["xh"]
+        # so D_b của mọi ảnh được xét với D_b của ảnh i rồi lấy tỉ lệ
         return 100.0 * float((xh["d_bo"][b][xh["con_lai"]] > xh["d_bo"][b][i]).mean())
 
 
@@ -536,6 +573,7 @@ class UngDung:
         k = self.khung_truy_van
         hang = tk.Frame(k, bg=THE)
         hang.pack(side="left", anchor="n")
+        # ảnh gốc (hoặc bản làm vuông), thêm ảnh đã xử lý nếu đạt B1 - B6
         hinh = [(r["tep"], "Gốc" if not r.get("lam_vuong") else "Làm vuông")]
         if r["kq"].get("dat"):
             hinh.append((r["kq"]["rgb"], "Đã xử lý"))
@@ -575,6 +613,7 @@ class UngDung:
         if not r.get("xh"):
             return
 
+        # chia bề ngang cho 5 thẻ và tính cỡ ảnh trong thẻ
         rong_kq = max(self.khung_ket_qua.winfo_width(), self.cua_so.winfo_width() - 64, 960)
         rong_the = (rong_kq - 4 * 10) // 5
         co = min(176, max(116, rong_the - 24))
@@ -639,6 +678,7 @@ class UngDung:
     def anh_vua(self, tep, co, ma_tab):
         """Hiện ảnh gốc chưa vuông trong ô co x co mà không làm méo."""
         hinh = Image.open(tep).convert("RGB")
+        # thu nhỏ giữ nguyên tỉ lệ rồi dán vào giữa ô vuông trắng
         hinh.thumbnail((co, co))
         nen = Image.new("RGB", (co, co), "white")
         nen.paste(hinh, ((co - hinh.width) // 2, (co - hinh.height) // 2))
@@ -668,14 +708,17 @@ class UngDung:
         kq, tg = r["kq"], r["kq"]["trung_gian"]
         lam_vuong = r["tep"] != r["tep_goc"]
         self.cua_so.update_idletasks()
+        # tính cỡ mỗi ô ảnh để 6 (hoặc 7) ô vừa một hàng; k là tỉ lệ từ ảnh 256 sang ô
         rong = max(self.trang["xu_ly"]["canvas"].winfo_width(), self.cua_so.winfo_width() - 40, 900) - 4 * DEM - 4
         so_o = 7 if lam_vuong else 6
         co = min(210, (rong - (so_o - 1) * 12) // so_o - 6)
         k = co / XL.CANH_ANH
 
+        # ảnh B3: trị tuyệt đối của Laplace, kéo giãn về 0..255 để nhìn rõ biên
         L = np.abs(XL.loc_laplace(tg["xam_tho"]))
         L = np.pad(np.clip(L / max(np.percentile(L, 99), 1e-9) * 255, 0, 255), 1).astype(np.uint8)
 
+        # ảnh B4: vẽ khung mặt và 68 điểm mốc
         b4 = Image.fromarray(tg["rgb_tho"]).resize((co, co))
         but = ImageDraw.Draw(b4)
         l, t_, rr, b = [c * k for c in tg["khung"]]
@@ -683,6 +726,7 @@ class UngDung:
         for x, y in tg["moc_tho"] * k:
             but.ellipse([x - 1.6, y - 1.6, x + 1.6, y + 1.6], fill=(220, 38, 38))
 
+        # ảnh B5: vẽ đường ngang y = 100 và hai vị trí mắt chuẩn
         b5 = Image.fromarray(tg["rgb_can_chinh"]).resize((co, co))
         but = ImageDraw.Draw(b5)
         y = XL.MAT_Y * k
@@ -691,6 +735,7 @@ class UngDung:
         for x in (XL.MAT_X - XL.D_MAT / 2, XL.MAT_X + XL.D_MAT / 2):
             but.ellipse([x * k - 3, y - 3, x * k + 3, y + 3], outline=(220, 38, 38), width=2)
 
+        # tên bước, ảnh và mô tả của từng ô
         o = [("B1 · Kiểm tra", r["tep"], "JPG 256×256"),
              ("B2 · Ảnh xám", np.round(tg["xam_tho"]).astype(np.uint8), "Y = 0,299R+0,587G+0,114B"),
              ("B3 · Độ nét", L, "Biên Laplace |L|"),
@@ -736,8 +781,10 @@ class UngDung:
     def thanh(self, cha, x_chuan, tb_chuan, mau, rong=145, cao=14):
         """Vẽ thanh ngang 0 – 1 cho giá trị chuẩn hóa x′ và vạch trung bình CSDL."""
         cv = tk.Canvas(cha, width=rong, height=cao, bg=THE, highlightthickness=0)
+        # nền xám là cả đoạn [0; 1], phần màu là giá trị x′
         cv.create_rectangle(0, 3, rong, cao - 3, fill=VIEN, outline="")
         cv.create_rectangle(0, 3, rong * min(max(x_chuan, 0.0), 1.0), cao - 3, fill=mau, outline="")
+        # vạch đen: trung bình của CSDL sau khi chuẩn hóa
         cv.create_line(rong * min(max(tb_chuan, 0.0), 1.0), 0, rong * min(max(tb_chuan, 0.0), 1.0), cao, fill=CHU, width=2)
         return cv
 
@@ -757,6 +804,7 @@ class UngDung:
 
     def bang_dac_trung(self, cha, ds_k, b):
         """Vẽ bảng đặc trưng của bộ hình học hoặc kết cấu, mỗi đặc trưng một hàng."""
+        # v: giá trị gốc, q: giá trị sau chuẩn hóa
         xh, v = self.ket_qua["xh"], self.ket_qua["v"]
         q, mn, mx = xh["q"], xh["mn"], xh["mx"]
         bang = tk.Frame(cha, bg=VIEN)
@@ -771,10 +819,12 @@ class UngDung:
             self.chu(o, f"X{k} · {self.tt[k]['ten_dac_trung']}", font=F_DAM).pack(fill="x")
             self.xam(o, CONG_THUC[k]).pack(fill="x")
             self.o_bang(bang, hang, 1, so_x(k, v[k]), font=("Segoe UI", 11, "bold"), phai=True)
+            # giá trị nằm ngoài [min; max] của CSDL nên đã bị kẹp về 0 hoặc 1
             kep = " (kẹp)" if v[k] < mn[k] or v[k] > mx[k] else ""
             self.o_bang(bang, hang, 2, so(q[k]) + kep, phai=True)
             o_t = tk.Frame(bang, bg=THE, padx=8)
             o_t.grid(row=hang, column=3, sticky="nsew", padx=(0, 1), pady=(0, 1))
+            # đưa trung bình CSDL về cùng thang [0; 1] để vẽ vạch
             self.thanh(o_t, q[k], (tb - mn[k]) / (mx[k] - mn[k]), MAU_BO[b]).pack(expand=True)
             self.o_bang(bang, hang, 4, so_x(k, tb), fg=XAM, phai=True)
             self.o_bang(bang, hang, 5, self.nghia(k, v[k]), font=F_XAM, fg=NHAN if v[k] > tb else CHU_TAB)
@@ -787,6 +837,7 @@ class UngDung:
         xh, v = self.ket_qua["xh"], self.ket_qua["v"]
         q, mn, mx = xh["q"], xh["mn"], xh["mx"]
         rong_thanh = min(300, max(45, rong // 2 - 495))
+        # bảng trái bắt đầu từ X7, bảng phải từ X23, mỗi bảng 16 hàng
         for cot, dau in enumerate((7, 23)):
             cha.columnconfigure(cot, weight=1, uniform="mau")
             bang = tk.Frame(cha, bg=VIEN)
@@ -864,6 +915,7 @@ class UngDung:
     def hang_cua(self, i):
         """Tính hạng của ảnh i trong CSDL (hạng 1 là giống nhất)."""
         xh = self.ket_qua["xh"]
+        # hạng = số ảnh có S lớn hơn + 1
         return int((xh["S"][xh["con_lai"]] > xh["S"][i]).sum()) + 1
 
 
@@ -871,6 +923,7 @@ class UngDung:
 
     def nghia(self, k, gia_tri):
         """Nói bằng lời giá trị gốc của X0 – X6 so với trung bình CSDL."""
+        # MO_TA[k] = (lời khi thấp hơn hoặc bằng trung bình, lời khi cao hơn)
         return MO_TA[k][1] if gia_tri > self.trung_binh[k] else MO_TA[k][0]
 
 
@@ -904,8 +957,10 @@ class UngDung:
             return self.ve_danh_gia(trong)
         r = self.ket_qua
         xh, v = r["xh"], r["v"]
+        # i: vị trí của ảnh đang so trong CSDL
         i = xh["top"][self.chon]
         ma = xh["ds_ma"][i]
+        # q, x: hai vector đã chuẩn hóa; xg: giá trị gốc của ảnh CSDL
         q, x, xg = xh["q"], xh["Xn"][i], xh["X"][i]
         mn, mx = xh["mn"], xh["mx"]
         hang, so_xet = self.hang_cua(i), int(xh["con_lai"].sum())
@@ -957,6 +1012,7 @@ class UngDung:
         luoi.pack(fill="x", padx=DEM, pady=(DEM, 0))
         for cot in (0, 1):
             luoi.columnconfigure(cot, weight=1, uniform="ss")
+        # gom dữ liệu dùng chung cho 4 phần so sánh
         ctx = dict(luoi=luoi, xh=xh, v=v, i=i, ma=ma, q=q, x=x, xg=xg,
                    mn=mn, mx=mx, hang=hang, so_xet=so_xet, rong=rong // 2 - 24)
         self._ve_ss_tong_quan(ctx)
@@ -981,6 +1037,7 @@ class UngDung:
         """Phần ① Tổng quan: công thức gộp D, S và bảng Top-5."""
         xh, i, hang, so_xet = ctx["xh"], ctx["i"], ctx["hang"], ctx["so_xet"]
         t = self.the_so_sanh(ctx["luoi"], 0, 0, "① Tổng quan: gộp và xếp hạng")
+        # khoảng cách của 3 bộ, thế vào công thức gộp
         dh = [xh["d_bo"][b][i] for b in TR.BO]
         self.chu(t, f"D = ({' + '.join(so(s) for s in dh)}) / 3 = {so(xh['D'][i])}", font=F_DAM).pack(fill="x")
         self.chu(t, f"S = 1 / (1 + {so(xh['D'][i])}) = {so(xh['S'][i])}   →   Hạng {hang} / {so_xet}",
@@ -990,6 +1047,7 @@ class UngDung:
         bang.pack(anchor="w")
         for c, s in enumerate(["Hạng", "Mã ảnh", "D", "S"]):
             self.o_bang(bang, 0, c, s, font=F_DAM, bg=NEN, phai=c >= 2)
+        # bảng Top-5, tô nổi dòng của ảnh đang so
         for h, j in enumerate(xh["top"]):
             nen = NEN_TAB if j == i else THE
             for c, s in enumerate([f"#{h + 1}", xh["ds_ma"][j] + ("  ← đang so" if j == i else ""),
@@ -1008,6 +1066,7 @@ class UngDung:
         bang.pack(anchor="w")
         for c, s in enumerate(["Đặc trưng", "Truy vấn", ma, "TB CSDL"]):
             self.o_bang(bang, 0, c, s, font=F_DAM, bg=NEN, phai=c > 0)
+        # X0 - X4 là hình học, X5 - X6 là kết cấu
         for k in range(7):
             b = "hinh_hoc" if k < 5 else "ket_cau"
             for c, (s, f, mau, p) in enumerate([
@@ -1029,7 +1088,9 @@ class UngDung:
         for c, s in enumerate(["Ký hiệu", "min", "max", "q (gốc)", "q′", "x (gốc)", "x′", "|q′ − x′|"]):
             self.o_bang(bang, 0, c, s, font=F_DAM, bg=NEN, phai=c > 0)
         for k in range(7):
+            # giá trị nằm ngoài [min; max] của CSDL nên đã bị kẹp về 0 hoặc 1
             kep = " (kẹp)" if v[k] < mn[k] or v[k] > mx[k] else ""
+            # độ chênh sau chuẩn hóa, càng nhỏ ô càng xanh
             d = abs(q[k] - x[k])
             for c, (s, f, nen) in enumerate([
                     (f"X{k}", F_CHU, THE), (so_x(k, mn[k]), F_CHU, THE), (so_x(k, mx[k]), F_CHU, THE),
@@ -1037,6 +1098,7 @@ class UngDung:
                     (so_x(k, xg[k]), F_CHU, THE), (so(x[k]), F_DAM, THE), (so(d), F_DAM, mau_gan(d))]):
                 self.o_bang(bang, k + 1, c, s, font=f, bg=nen, phai=c > 0)
 
+        # ví dụ thế số cho X0: khoảng max - min là mẫu số
         thieu = mx[0] - mn[0]
         self.chu(t, f"Thế số X0:  q′ = ({so(v[0])} − {so(mn[0])}) / ({so(mx[0])} − {so(mn[0])}) = {so(q[0])}\n"
                     f"                  x′ = ({so(xg[0])} − {so(mn[0])}) / {so(thieu)} = {so(x[0])}",
@@ -1050,6 +1112,7 @@ class UngDung:
         xh, q, x, i, rong = ctx["xh"], ctx["q"], ctx["x"], ctx["i"], ctx["rong"]
         t = self.the_so_sanh(ctx["luoi"], 1, 1, "④ Khoảng cách từng bộ:  D_b = √Σ(q′ − x′)² / √n_b")
         for b, vt in TR.BO.items():
+            # n: số chiều của bộ; bp: bình phương độ chênh từng chiều
             n = vt.stop - vt.start
             bp = (q[vt] - x[vt]) ** 2
             tong = float(bp.sum())
@@ -1062,6 +1125,7 @@ class UngDung:
             self.chu(dau, f"{TEN_BO[b]} ({n} chiều, X{vt.start} – X{vt.stop - 1})",
                      font=F_DAM, fg=MAU_BO[b]).pack(side="left")
             self.badge(dau, f"Gần hơn {so(self.gan_hon(b, i), 1)}% số ảnh CSDL").pack(side="right")
+            # bộ ít chiều thì viết đủ từng số hạng, bộ 32 chiều chỉ ghi tổng
             trong_can = " + ".join(so(s, 5) for s in bp) if n <= 7 else f"tổng {n} bình phương"
             self.chu(hop, f"{KY_HIEU_BO[b]} = √({trong_can}) / √{n} = √{so(tong, 5)} / {so(np.sqrt(n))} = "
                           f"{so(np.sqrt(tong))} / {so(np.sqrt(n))} = {so(d)}",
@@ -1075,9 +1139,11 @@ class UngDung:
         for o_h in range(TR.SO_O_H):
             self.o_bang(bang, 0, o_h + 1, f"{o_h * 5}–{o_h * 5 + 5}°" if o_h < TR.SO_O_H - 1 else "35–330°",
                         font=F_XAM, bg=NEN, phai=True)
+        # lưới 4 hàng (ô S) x 8 cột (ô H)
         for o_s in range(TR.SO_O_S):
             self.o_bang(bang, o_s + 1, 0, f"{so(o_s * 0.25, 2)}–{so(o_s * 0.25 + 0.25, 2)}", font=F_XAM, bg=NEN)
             for o_h in range(TR.SO_O_H):
+                # vị trí của ô này trong vector 39 chiều (màu sắc bắt đầu từ X7)
                 k = 7 + o_h * TR.SO_O_S + o_s
                 d = abs(q[k] - x[k])
                 self.o_bang(bang, o_s + 1, o_h + 1, so(d, 3), font=F_XAM, bg=mau_gan(d), phai=True)
@@ -1090,9 +1156,11 @@ class UngDung:
         try:
             with open(DG.TEP_KET_QUA, newline="") as f:
                 ds_dong = list(csv.DictReader(f))
+            # hạng của ảnh gốc ở các biến thể đạt tiền xử lý
             h = np.array([int(r["hang"]) for r in ds_dong if r["dat"] == "1"])
             return len(ds_dong), 100.0 * float((h == 1).mean()), 100.0 * float((h <= 5).mean()), len(DG.KIEU)
         except Exception:
+            # không đọc được danh_gia.csv thì hiện số ghi sẵn
             return 8040, 96.4, 99.0, len(DG.KIEU)
 
 
@@ -1122,6 +1190,7 @@ class UngDung:
         khung = tk.Frame(trong, bg=NEN)
         khung.pack(fill="x", padx=DEM, pady=(DEM, 0))
         w = rong // 2 - 20
+        # hai hình có sẵn trong data/figs
         for cot, (tep, chu_thich) in enumerate([
                 ("fig_tam_kieu_bien_doi.png", "Tám kiểu biến đổi, minh họa trên ảnh mẫu man_0097"),
                 ("fig_tim_lai_anh_goc.png",
@@ -1129,6 +1198,7 @@ class UngDung:
             khung.columnconfigure(cot, weight=1, uniform="dg")
             ngoai, t = self.the(khung, dem=10)
             ngoai.grid(row=0, column=cot, sticky="nsew", padx=(0 if cot == 0 else DEM, 0))
+            # co hình theo bề ngang của thẻ, giữ nguyên tỉ lệ
             hinh = Image.open(os.path.join(THU_MUC_HINH, tep)).convert("RGB")
             anh_tk = ImageTk.PhotoImage(hinh.resize((w, round(hinh.height * w / hinh.width)), Image.LANCZOS))
             self.giu.setdefault("so_sanh", []).append(anh_tk)
