@@ -70,24 +70,28 @@ DS_TAB = [("tim_kiem", "Tìm kiếm"), ("xu_ly", "Xử lý & Đặc trưng"), ("
 
 
 def so(x, n=4):
+    """In số theo kiểu Việt Nam (dấu phẩy thập phân)."""
     return f"{x:.{n}f}".replace(".", ",")
 
 
 
 
 def noi_loi(ds):
+    """Nối danh sách cụm từ thành câu tiếng Việt."""
     return ds[0] if len(ds) == 1 else ", ".join(ds[:-1]) + " và " + ds[-1]
 
 
 
 
 def so_x(k, x):
+    """In giá trị gốc của đặc trưng thứ k (X5 lấy 1 chữ số thập phân, còn lại 3)."""
     return so(x, 1) if k == 5 else so(x, 3)
 
 
 
 
 def mau_gan(d):
+    """Chọn màu nền ô theo độ chênh d = |q′ − x′| (càng gần 0 càng xanh)."""
     t = min(max(1.0 - d / NGUONG_TO, 0.0), 1.0)
     a, b = np.array([255, 255, 255]), np.array([int(XANH_GAN[i:i + 2], 16) for i in (1, 3, 5)])
     return "#%02x%02x%02x" % tuple(int(round(c)) for c in a + t * (b - a))
@@ -96,6 +100,7 @@ def mau_gan(d):
 
 
 def o_mau(k):
+    """Ghi khoảng H, S của bin thứ k (0 – 31) trong Color Histogram: k = 4 × (ô H) + (ô S)."""
     i, j = divmod(k, TR.SO_O_S)
     h = "35–330°" if i == TR.SO_O_H - 1 else f"{i * 5}–{i * 5 + 5}°"
     s = [f"{x:g}".replace(".", ",") for x in (j * 0.25, j * 0.25 + 0.25)]
@@ -105,12 +110,14 @@ def o_mau(k):
 
 
 def rgb_hex(h):
+    """Đổi mã màu '#rrggbb' thành (R, G, B)."""
     return tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
 
 
 
 
 def ve_duong_do(anh, moc):
+    """Vẽ 6 đoạn đo của X0 – X4 lên ảnh đã căn chỉnh."""
     hinh = Image.fromarray(anh)
     but = ImageDraw.Draw(hinh)
     trai, phai = XL.tam_hai_mat(moc)
@@ -135,6 +142,7 @@ def ve_duong_do(anh, moc):
 
 
 def ve_vung(anh, moc, ds_vung):
+    """Tô các vùng tính đặc trưng X5, X6, X7 – X38 lên ảnh đã căn chỉnh."""
     hinh = anh.astype(np.float64)
     co_du_lieu = ~(anh == 255).all(axis=2)
     lm = TR.vung_long_may(moc)
@@ -149,6 +157,7 @@ def ve_vung(anh, moc, ds_vung):
 
 class UngDung:
     def __init__(self, cua_so):
+        """Dựng cửa sổ, thanh tab gọn một dòng và nạp dữ liệu ban đầu."""
         self.cua_so = cua_so
         cua_so.title("Tìm ảnh chân dung tương đồng")
         cua_so.geometry(f"{min(1400, cua_so.winfo_screenwidth() - 40)}x"
@@ -169,6 +178,7 @@ class UngDung:
         self.giu = {}
         self.che_do_anh = tk.StringVar(value="goc")
 
+        # thanh trên cùng gọn một dòng: tên app, 3 tab pill
         thanh = tk.Frame(cua_so, bg=THE)
         thanh.pack(fill="x")
         tk.Label(thanh, text="Tìm ảnh chân dung", bg=THE, fg=NHAN,
@@ -196,6 +206,7 @@ class UngDung:
 
 
     def trang_cuon(self, cha):
+        """Tạo một trang có thanh cuộn dọc."""
         ngoai = tk.Frame(cha, bg=NEN)
         canvas = tk.Canvas(ngoai, bg=NEN, highlightthickness=0)
         cuon = tk.Scrollbar(ngoai, orient="vertical", command=canvas.yview)
@@ -212,6 +223,7 @@ class UngDung:
 
 
     def cuon_chuot(self, e):
+        """Cuộn trang đang hiện bằng con lăn chuột."""
         c = self.trang[self.tab_hien]["canvas"]
         if c.bbox("all") and c.bbox("all")[3] > c.winfo_height():
             c.yview_scroll(-3 * int(e.delta / 120), "units")
@@ -220,6 +232,7 @@ class UngDung:
 
 
     def chuyen_tab(self, ma):
+        """Chuyển sang tab ma và vẽ lại nội dung theo trạng thái hiện tại."""
         for m, nhan_tab in self.nut_tab.items():
             dang_chon = (m == ma)
             nhan_tab.configure(bg=NEN_TAB if dang_chon else THE, fg=NHAN if dang_chon else CHU_TAB)
@@ -234,6 +247,7 @@ class UngDung:
 
 
     def xoa(self, khung, ma_tab=None):
+        """Xóa toàn bộ widget con trong khung; giải phóng ảnh giữ nếu có ma_tab."""
         for w in khung.winfo_children():
             w.destroy()
         if ma_tab:
@@ -243,6 +257,7 @@ class UngDung:
 
 
     def the(self, cha, tieu_de=None, dem=DEM):
+        """Tạo thẻ trắng viền xám 1 px."""
         ngoai = tk.Frame(cha, bg=VIEN, padx=1, pady=1)
         trong = tk.Frame(ngoai, bg=THE, padx=dem, pady=dem)
         trong.pack(fill="both", expand=True)
@@ -254,18 +269,21 @@ class UngDung:
 
 
     def chu(self, cha, chu, font=F_CHU, fg=CHU, bg=THE, **tuy_chon):
+        """Tạo nhãn chữ căn trái."""
         return tk.Label(cha, text=chu, font=font, fg=fg, bg=bg, anchor="w", justify="left", **tuy_chon)
 
 
 
 
     def xam(self, cha, chu, bg=THE, **tuy_chon):
+        """Tạo dòng chữ xám cỡ nhỏ (F_XAM)."""
         return self.chu(cha, chu, font=F_XAM, fg=XAM, bg=bg, **tuy_chon)
 
 
 
 
     def nut(self, cha, chu, lenh, chinh=False, padx=10, pady=5):
+        """Tạo nút bấm phẳng."""
         bao = tk.Frame(cha, bg=NHAN if chinh else VIEN, padx=1, pady=1)
         tk.Button(bao, text=chu, command=lenh, relief="flat", bd=0, cursor="hand2",
                   font=F_DAM if chinh else F_CHU, bg=NHAN if chinh else THE,
@@ -278,6 +296,7 @@ class UngDung:
 
 
     def badge(self, cha, chu, bg=NEN_NHAN, fg=NHAN, vien=VIEN_NHAN):
+        """Tạo nhãn trạng thái nhỏ có viền."""
         khung = tk.Frame(cha, bg=vien, padx=1, pady=1)
         tk.Label(khung, text=chu, bg=bg, fg=fg, font=F_XAM, padx=7, pady=2).pack()
         return khung
@@ -286,6 +305,7 @@ class UngDung:
 
 
     def tao_pill_nhom(self, cha, ds_muc, gia_tri_hien, lenh):
+        """Tạo thanh nút con dạng segmented pill ngang: ds_muc = [(ma, nhan), ...]."""
         bao = tk.Frame(cha, bg=VIEN, padx=1, pady=1)
         trong = tk.Frame(bao, bg=NEN, padx=2, pady=2)
         trong.pack()
@@ -302,6 +322,7 @@ class UngDung:
 
 
     def ve_thanh_nho(self, cha, ty_le, mau, rong=56, cao=5):
+        """Vẽ thanh tiến độ nhỏ thể hiện mức gần (0 – 100%)."""
         cv = tk.Canvas(cha, width=rong, height=cao, bg=THE, highlightthickness=0)
         cv.create_rectangle(0, 0, rong, cao, fill=VIEN, outline="")
         w = max(2, int(round(rong * min(max(ty_le, 0.0), 100.0) / 100.0)))
@@ -312,6 +333,7 @@ class UngDung:
 
 
     def kpi(self, cha, tieu_de, gia_tri, phu=None, mau_phu=XAM, mau_gt=CHU, rong_boc=None):
+        """Tạo một ô chỉ số KPI gọn."""
         ngoai, t = self.the(cha, dem=10)
         self.xam(t, tieu_de).pack(fill="x")
         self.chu(t, gia_tri, font=F_SO, fg=mau_gt).pack(fill="x", pady=(1, 2))
@@ -324,6 +346,7 @@ class UngDung:
 
 
     def anh(self, hinh, co, ma_tab):
+        """Đổi đường dẫn / mảng numpy / Pillow Image thành PhotoImage cỡ co x co."""
         if isinstance(hinh, str):
             hinh = Image.open(hinh).convert("RGB")
         elif isinstance(hinh, np.ndarray):
@@ -336,8 +359,10 @@ class UngDung:
 
 
     def dung_tab_tim_kiem(self):
+        """Dựng tab Tìm kiếm gọn: ảnh đầu vào + 3 thẻ số CSDL trên cùng, 5 thẻ kết quả bên dưới."""
         trong = self.trang["tim_kiem"]["trong"]
 
+        # Thẻ 1: Ảnh đầu vào (gọn ngang)
         hang_tren = tk.Frame(trong, bg=NEN)
         hang_tren.pack(fill="x", padx=DEM, pady=(DEM, 0))
         self.ve_so_lieu_csdl(hang_tren)
@@ -361,6 +386,7 @@ class UngDung:
         self.khung_truy_van = tk.Frame(t, bg=THE)
         self.khung_truy_van.pack(side="left", fill="both", expand=True, padx=(20, 0))
 
+        # Thẻ 2: 5 ảnh giống nhất
         ngoai, t = self.the(trong, dem=10)
         ngoai.pack(fill="x", padx=DEM, pady=DEM)
         dau_kq = tk.Frame(t, bg=THE)
@@ -380,10 +406,11 @@ class UngDung:
 
 
     def ve_so_lieu_csdl(self, cha):
+        """Vẽ 3 thẻ số đếm trực tiếp từ khuon_mat.db: số ảnh, số vector, số đặc trưng."""
         con = CSDL.ket_noi()
         so_anh = con.execute("SELECT COUNT(*) FROM anh").fetchone()[0]
         so_vec = con.execute("SELECT COUNT(*) FROM dac_trung").fetchone()[0]
-        so_cot = len(con.execute("PRAGMA table_info(dac_trung)").fetchall()) - 1
+        so_cot = len(con.execute("PRAGMA table_info(dac_trung)").fetchall()) - 1      # trừ cột ma_anh
         con.close()
         for ten, gt, phu in (("Đặc trưng", so_cot, "X0 – X38"), ("Số vector", so_vec, "bảng dac_trung"),
                              ("Số ảnh", so_anh, "bảng anh")):
@@ -393,6 +420,7 @@ class UngDung:
 
 
     def ve_nut_che_do_anh(self):
+        """Vẽ cụm nút gạt Ảnh gốc / Đã xử lý ở tiêu đề thẻ kết quả."""
         self.xoa(self.khung_che_do_anh)
         self.tao_pill_nhom(self.khung_che_do_anh, [("goc", "Ảnh gốc"), ("xu_ly", "Đã xử lý")],
                            self.che_do_anh.get(), self.doi_che_do_anh).pack()
@@ -401,6 +429,7 @@ class UngDung:
 
 
     def doi_che_do_anh(self, che_do):
+        """Đổi kiểu ảnh hiển thị trên 5 thẻ kết quả (ảnh gốc hoặc đã tiền xử lý)."""
         if self.che_do_anh.get() == che_do:
             return
         self.che_do_anh.set(che_do)
@@ -412,6 +441,7 @@ class UngDung:
 
 
     def tai_anh_len(self):
+        """Xử lý nút 'Tải ảnh…'."""
         tep = filedialog.askopenfilename(title="Chọn ảnh chân dung", initialdir=THU_MUC_ANH_MOI,
                                           filetypes=[("Ảnh JPG", "*.jpg *.jpeg *.JPG *.JPEG"), ("Tất cả tệp", "*.*")])
         if tep:
@@ -421,6 +451,7 @@ class UngDung:
 
 
     def chon_trong_csdl(self):
+        """Xử lý nút 'Chọn từ CSDL…'; truyền bo_qua nếu ảnh nằm trong CSDL."""
         tep = filedialog.askopenfilename(title="Chọn ảnh trong CSDL", initialdir=XL.THU_MUC_ANH_GOC,
                                           filetypes=[("Ảnh JPG", "*.jpg")])
         if tep:
@@ -431,6 +462,7 @@ class UngDung:
 
 
     def tim(self, tep, bo_qua=None):
+        """Chạy luồng tìm kiếm bắt buộc: kiểm tra JPG -> làm vuông -> B1–B6 -> trích 39 đặc trưng -> xếp hạng."""
         self.xoa(self.khung_ket_qua)
         self.chu(self.khung_ket_qua, "Đang tiền xử lý và tìm kiếm…", fg=XAM).pack(fill="x", pady=8)
         self.cua_so.config(cursor="watch")
@@ -466,6 +498,7 @@ class UngDung:
 
 
     def bao_loi(self, ly_do, r):
+        """Ghi thông báo lỗi khi ảnh không đạt tiền xử lý và vẽ lại màn hình tìm kiếm."""
         kq = r["kq"]
         so_mat = kq.get("so_mat")
         self.loi = LY_DO.get(ly_do, ly_do).format(
@@ -477,6 +510,7 @@ class UngDung:
 
 
     def tom_tat_giong(self, i):
+        """Viết dòng 'Giống: …' trên thẻ kết quả: các bộ có D nhỏ hơn ít nhất NGUONG_GIONG % số ảnh CSDL."""
         ty_le = {b: self.gan_hon(b, i) for b in TR.BO}
         giong = [LOI_BO[b] for b in TR.BO if ty_le[b] >= NGUONG_GIONG]
         return ("Giống: " + noi_loi(giong)) if giong else ("Gần nhất: " + LOI_BO[max(ty_le, key=ty_le.get)])
@@ -485,6 +519,7 @@ class UngDung:
 
 
     def gan_hon(self, b, i):
+        """Tính % số ảnh được xét trong CSDL có D_b lớn hơn ảnh i."""
         xh = self.ket_qua["xh"]
         return 100.0 * float((xh["d_bo"][b][xh["con_lai"]] > xh["d_bo"][b][i]).mean())
 
@@ -492,10 +527,12 @@ class UngDung:
 
 
     def ve_tim_kiem(self, r):
+        """Vẽ ảnh truy vấn (trên) và 5 thẻ kết quả gọn (dưới)."""
         self.xoa(self.khung_truy_van, "tim_kiem")
         self.xoa(self.khung_ket_qua)
         self.cua_so.update_idletasks()
 
+        # Khối ảnh truy vấn nhỏ gọn bên phải nút chọn
         k = self.khung_truy_van
         hang = tk.Frame(k, bg=THE)
         hang.pack(side="left", anchor="n")
@@ -522,6 +559,7 @@ class UngDung:
         if r["kq"].get("dat"):
             self.badge(hang_badge, "Đạt B1–B6").pack(side="left")
 
+        # Khối kết quả bên dưới
         k = self.khung_ket_qua
         if self.loi:
             ngoai = tk.Frame(k, bg=LOI, padx=1, pady=1)
@@ -548,24 +586,29 @@ class UngDung:
             ngoai, t = self.the(k, dem=10)
             ngoai.grid(row=0, column=h, sticky="nsew", padx=(0 if h == 0 else 10, 0))
 
+            # Hạng + Mã ảnh
             dong = tk.Frame(t, bg=THE)
             dong.pack(fill="x")
             self.chu(dong, f"#{h + 1}", font=("Segoe UI", 13, "bold"), fg=NHAN).pack(side="left")
             self.chu(dong, f"  {xh['ds_ma'][i]}", font=F_DAM).pack(side="left")
 
+            # 1 ảnh lớn rõ nét (theo chế độ Ảnh gốc / Đã xử lý)
             duong_dan = (CSDL.duong_dan_day_du(r["anh_top"][h]["duong_dan"]) if che_do == "goc"
                          else os.path.join(XL.THU_MUC_DA_CAN_CHINH, xh["ds_ma"][i] + ".jpg"))
             tk.Label(t, image=self.anh(duong_dan, co, "tim_kiem"), bg=THE,
                      highlightthickness=1, highlightbackground=VIEN).pack(pady=(6, 6))
 
+            # S và D trên cùng 1 hàng
             diem = tk.Frame(t, bg=THE)
             diem.pack(fill="x")
             self.chu(diem, f"S = {so(xh['S'][i])}", font=("Segoe UI", 15, "bold"), fg=CHU).pack(side="left")
             self.xam(diem, f"D = {so(xh['D'][i])}").pack(side="right", pady=(4, 0))
 
+            # Dòng tóm tắt giống ở bộ nào
             self.chu(t, self.tom_tat_giong(i), font=("Segoe UI", 9, "bold"), fg=NHAN,
                      wraplength=rong_the - 20).pack(fill="x", pady=(4, 6))
 
+            # Bảng 3 bộ gọn (3 hàng thay vì 6 dòng)
             bang_bo = tk.Frame(t, bg=THE)
             bang_bo.pack(fill="x")
             bang_bo.columnconfigure(1, weight=1)
@@ -586,6 +629,7 @@ class UngDung:
 
 
     def xem_chi_tiet(self, j):
+        """Mở tab So sánh cho ảnh kết quả thứ j."""
         self.chon = j
         self.chuyen_tab("so_sanh")
 
@@ -593,6 +637,7 @@ class UngDung:
 
 
     def anh_vua(self, tep, co, ma_tab):
+        """Hiện ảnh gốc chưa vuông trong ô co x co mà không làm méo."""
         hinh = Image.open(tep).convert("RGB")
         hinh.thumbnail((co, co))
         nen = Image.new("RGB", (co, co), "white")
@@ -603,6 +648,7 @@ class UngDung:
 
 
     def ve_xu_ly(self):
+        """Vẽ tab Xử lý & Đặc trưng: phần tiền xử lý ở trên, bảng 39 đặc trưng ở dưới."""
         trong = self.trang["xu_ly"]["trong"]
         self.xoa(trong, "xu_ly")
         if self.ket_qua is None:
@@ -617,6 +663,7 @@ class UngDung:
 
 
     def ve_tien_xu_ly(self, trong):
+        """Vẽ phần Tiền xử lý: dải ảnh B1 – B6 + 5 thẻ KPI kiểm tra."""
         r = self.ket_qua
         kq, tg = r["kq"], r["kq"]["trung_gian"]
         lam_vuong = r["tep"] != r["tep_goc"]
@@ -665,6 +712,7 @@ class UngDung:
                 row=1, column=cot, sticky="w", padx=(0 if cot == 0 else 12, 0), pady=4)
             self.xam(hang, mo_ta, wraplength=co).grid(row=2, column=cot, sticky="nw", padx=(0 if cot == 0 else 12, 0))
 
+        # 5 thẻ KPI kiểm tra
         luoi = tk.Frame(trong, bg=NEN)
         luoi.pack(fill="x", padx=DEM, pady=(DEM, 0))
         he_so = kq["he_so"]
@@ -686,6 +734,7 @@ class UngDung:
 
 
     def thanh(self, cha, x_chuan, tb_chuan, mau, rong=145, cao=14):
+        """Vẽ thanh ngang 0 – 1 cho giá trị chuẩn hóa x′ và vạch trung bình CSDL."""
         cv = tk.Canvas(cha, width=rong, height=cao, bg=THE, highlightthickness=0)
         cv.create_rectangle(0, 3, rong, cao - 3, fill=VIEN, outline="")
         cv.create_rectangle(0, 3, rong * min(max(x_chuan, 0.0), 1.0), cao - 3, fill=mau, outline="")
@@ -696,6 +745,7 @@ class UngDung:
 
 
     def chu_giai(self, cha, ds, rong):
+        """Viết chú giải màu dưới ảnh minh họa."""
         for chu, mau in ds:
             d = tk.Frame(cha, bg=THE)
             d.pack(fill="x", pady=(2, 0))
@@ -706,11 +756,12 @@ class UngDung:
 
 
     def bang_dac_trung(self, cha, ds_k, b):
+        """Vẽ bảng đặc trưng của bộ hình học hoặc kết cấu, mỗi đặc trưng một hàng."""
         xh, v = self.ket_qua["xh"], self.ket_qua["v"]
         q, mn, mx = xh["q"], xh["mn"], xh["mx"]
         bang = tk.Frame(cha, bg=VIEN)
         bang.pack(anchor="w", fill="x")
-        bang.columnconfigure(5, weight=1)
+        bang.columnconfigure(5, weight=1)      # cột Nhận xét giãn hết bề ngang
         for c, s in enumerate(["Đặc trưng", "x (gốc)", "x′", "Vị trí trên [0; 1]", "TB CSDL", "Nhận xét"]):
             self.o_bang(bang, 0, c, s, font=F_DAM, bg=NEN, phai=c in (1, 2, 4))
         for hang, k in enumerate(ds_k, start=1):
@@ -732,6 +783,7 @@ class UngDung:
 
 
     def bang_mau(self, cha, rong):
+        """Vẽ 32 giá trị Color Histogram thành 2 bảng cạnh nhau: X7 – X22 và X23 – X38."""
         xh, v = self.ket_qua["xh"], self.ket_qua["v"]
         q, mn, mx = xh["q"], xh["mn"], xh["mx"]
         rong_thanh = min(300, max(45, rong // 2 - 495))
@@ -757,6 +809,7 @@ class UngDung:
 
 
     def the_bo(self, trong, b, tieu_de, hinh, chu_giai):
+        """Tạo thẻ cho một bộ đặc trưng: ảnh minh họa bên trái, khung bảng bên phải."""
         ngoai, t = self.the(trong, dem=10)
         ngoai.pack(fill="x", padx=DEM, pady=(DEM, 0))
         dau = tk.Frame(t, bg=THE)
@@ -778,22 +831,27 @@ class UngDung:
 
 
     def ve_dac_trung(self, trong):
+        """Vẽ phần Đặc trưng: 3 thẻ cho Hình học, Kết cấu, Color Histogram."""
         r = self.ket_qua
         kq = r["kq"]
 
+        # Thanh tóm tắt 1 dòng trên cùng
         dau = tk.Frame(trong, bg=NEN)
         dau.pack(fill="x", padx=DEM, pady=(DEM, 0))
         self.chu(dau, f"39 đặc trưng · {os.path.basename(r['tep_goc'])}", font=F_TIEU_DE, bg=NEN).pack(side="left")
         self.xam(dau, "5 Hình học · 2 Kết cấu · 32 Color Histogram", bg=NEN).pack(side="right", pady=(3, 0))
 
+        # Hình học
         phai = self.the_bo(trong, "hinh_hoc", "Hình học · X0 – X4", ve_duong_do(kq["rgb"], kq["moc"]),
                               [(f"{ten}: {nghia}", mau) for ten, mau, nghia in DOAN_DO])
         self.bang_dac_trung(phai, range(5), "hinh_hoc")
 
+        # Kết cấu
         phai = self.the_bo(trong, "ket_cau", "Kết cấu · X5, X6", ve_vung(kq["rgb"], kq["moc"], ["cam", "long_may"]),
                               [VUNG["cam"], VUNG["long_may"]])
         self.bang_dac_trung(phai, [5, 6], "ket_cau")
 
+        # Color Histogram
         phai = self.the_bo(trong, "mau_sac", "Color Histogram · X7 – X38", ve_vung(kq["rgb"], kq["moc"], ["da"]),
                            [VUNG["da"]])
         rong = max(self.trang["xu_ly"]["canvas"].winfo_width(), 900) - 4 * DEM - CO_MINH_HOA
@@ -804,6 +862,7 @@ class UngDung:
 
 
     def hang_cua(self, i):
+        """Tính hạng của ảnh i trong CSDL (hạng 1 là giống nhất)."""
         xh = self.ket_qua["xh"]
         return int((xh["S"][xh["con_lai"]] > xh["S"][i]).sum()) + 1
 
@@ -811,12 +870,14 @@ class UngDung:
 
 
     def nghia(self, k, gia_tri):
+        """Nói bằng lời giá trị gốc của X0 – X6 so với trung bình CSDL."""
         return MO_TA[k][1] if gia_tri > self.trung_binh[k] else MO_TA[k][0]
 
 
 
 
     def o_bang(self, cha, hang, cot, chu, font=F_CHU, fg=CHU, bg=THE, phai=False):
+        """Tạo một ô bảng dạng Label đặt trên grid."""
         o = tk.Label(cha, text=chu, font=font, fg=fg, bg=bg, anchor="e" if phai else "w", padx=8, pady=3)
         o.grid(row=hang, column=cot, sticky="nsew", padx=(0, 1), pady=(0, 1))
         return o
@@ -825,6 +886,7 @@ class UngDung:
 
 
     def chon_so_sanh(self, j):
+        """Đổi ảnh kết quả #1 – #5 đang được so sánh."""
         self.chon = j
         self.ve_so_sanh()
 
@@ -832,6 +894,7 @@ class UngDung:
 
 
     def ve_so_sanh(self):
+        """Vẽ tab So sánh & Đánh giá: thanh chọn #1 – #5, 4 phần so sánh xếp 2 cột, cuối trang là Đánh giá."""
         trong = self.trang["so_sanh"]["trong"]
         self.xoa(trong, "so_sanh")
         if self.ket_qua is None:
@@ -849,6 +912,7 @@ class UngDung:
         self.cua_so.update_idletasks()
         rong = max(self.trang["so_sanh"]["canvas"].winfo_width(), self.cua_so.winfo_width() - 40, 900) - 4 * DEM - 4
 
+        # Thẻ đầu trang: 5 nút chọn #1 – #5 + 4 ảnh + hạng, S, D
         ngoai, t = self.the(trong, dem=10)
         ngoai.pack(fill="x", padx=DEM, pady=(DEM, 0))
 
@@ -877,6 +941,8 @@ class UngDung:
                  "  ·  D_kc = " + so(xh["d_bo"]["ket_cau"][i]) +
                  "  ·  D_ms = " + so(xh["d_bo"]["mau_sac"][i])).pack(anchor="w")
 
+        # bước 7 (Báo cáo 2, Phần 4 mục 1.4): đặc trưng gần nhất, lệch nhất theo |q' - x'| trong X2 - X6;
+        # màu da: tỉ lệ điểm da của hai ảnh ở bin lớn nhất của ảnh truy vấn
         lech = np.abs(q - x)[2:7]
         gan, xa = 2 + int(np.argmin(lech)), 2 + int(np.argmax(lech))
         o_da = int(np.argmax(v[7:]))
@@ -886,6 +952,7 @@ class UngDung:
                     f"{so(100 * v[7 + o_da], 1)}% và {so(100 * xg[7 + o_da], 1)}%",
                  font=F_DAM, wraplength=rong).pack(fill="x", pady=(8, 0))
 
+        # 4 phần so sánh xếp lưới 2 cột: ① ② ở hàng trên, ③ ④ ở hàng dưới
         luoi = tk.Frame(trong, bg=NEN)
         luoi.pack(fill="x", padx=DEM, pady=(DEM, 0))
         for cot in (0, 1):
@@ -902,6 +969,7 @@ class UngDung:
 
 
     def the_so_sanh(self, luoi, hang, cot, tieu_de):
+        """Tạo thẻ cho một phần so sánh ở ô (hang, cot) của lưới 2 cột."""
         ngoai, t = self.the(luoi, tieu_de)
         ngoai.grid(row=hang, column=cot, sticky="nsew", padx=(0 if cot == 0 else DEM, 0), pady=(0 if hang == 0 else DEM, 0))
         return t
@@ -910,6 +978,7 @@ class UngDung:
 
 
     def _ve_ss_tong_quan(self, ctx):
+        """Phần ① Tổng quan: công thức gộp D, S và bảng Top-5."""
         xh, i, hang, so_xet = ctx["xh"], ctx["i"], ctx["hang"], ctx["so_xet"]
         t = self.the_so_sanh(ctx["luoi"], 0, 0, "① Tổng quan: gộp và xếp hạng")
         dh = [xh["d_bo"][b][i] for b in TR.BO]
@@ -931,6 +1000,7 @@ class UngDung:
 
 
     def _ve_ss_gia_tri_goc(self, ctx):
+        """Phần ② Giá trị gốc: bảng X0 – X6 của hai ảnh và trung bình CSDL."""
         v, xg, ma = ctx["v"], ctx["xg"], ctx["ma"]
         t = self.the_so_sanh(ctx["luoi"], 0, 1, "② Giá trị gốc (X0 – X6)")
 
@@ -950,6 +1020,7 @@ class UngDung:
 
 
     def _ve_ss_chuan_hoa(self, ctx):
+        """Phần ③ Chuẩn hóa min-max: bảng X0 – X6 trước và sau chuẩn hóa."""
         v, q, x, xg, mn, mx = (ctx[a] for a in ("v", "q", "x", "xg", "mn", "mx"))
         t = self.the_so_sanh(ctx["luoi"], 1, 0, "③ Chuẩn hóa:  x′ = (x − min) / (max − min), kẹp về [0; 1]")
 
@@ -975,6 +1046,7 @@ class UngDung:
 
 
     def _ve_ss_khoang_cach(self, ctx):
+        """Phần ④ Khoảng cách từng bộ: thế số 3 bộ, kèm lưới |q′ − x′| của 32 bin dùng để tính D_ms."""
         xh, q, x, i, rong = ctx["xh"], ctx["q"], ctx["x"], ctx["i"], ctx["rong"]
         t = self.the_so_sanh(ctx["luoi"], 1, 1, "④ Khoảng cách từng bộ:  D_b = √Σ(q′ − x′)² / √n_b")
         for b, vt in TR.BO.items():
@@ -1014,6 +1086,7 @@ class UngDung:
 
 
     def doc_chi_so_danh_gia(self):
+        """Đọc nhanh tổng số biến thể, Top-1 và Top-5 từ data/danh_gia.csv."""
         try:
             with open(DG.TEP_KET_QUA, newline="") as f:
                 ds_dong = list(csv.DictReader(f))
@@ -1026,11 +1099,12 @@ class UngDung:
 
 
     def ve_danh_gia(self, trong):
+        """Vẽ phần Đánh giá ở cuối tab: 4 thẻ KPI + 2 hình cạnh nhau của phép thử ảnh biến đổi."""
         self.cua_so.update_idletasks()
         rong = max(self.trang["so_sanh"]["canvas"].winfo_width(), self.cua_so.winfo_width() - 40, 900) - 4 * DEM - 4
 
         tong_bt, top1, top5, so_kieu = self.doc_chi_so_danh_gia()
-        tk.Frame(trong, bg="#9CA3AF", height=1).pack(fill="x", padx=DEM, pady=(24, 0))
+        tk.Frame(trong, bg="#9CA3AF", height=1).pack(fill="x", padx=DEM, pady=(24, 0))      # ngăn với phần so sánh
         self.chu(trong, "Đánh giá chung trên toàn tập dữ liệu", font=("Segoe UI", 13, "bold"), fg=NHAN, bg=NEN).pack(
             fill="x", padx=DEM, pady=(12, 0))
         luoi = tk.Frame(trong, bg=NEN)

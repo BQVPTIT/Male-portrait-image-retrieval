@@ -20,6 +20,12 @@ MO_TA = {"sang": "tăng độ sáng 15%", "toi": "giảm độ sáng 15%", "xoay
 
 
 def bien_doi_affine(rgb, goc=0.0, ti_le=1.0, dx=0.0, dy=0.0):
+    """
+    - File: danh_gia.py. Dùng để: xoay, co giãn, dịch ảnh để tạo ảnh thử.
+    - Dựa trên: ma trận affine OpenCV quanh tâm cộng độ dịch, mép lặp lại điểm gần nhất.
+    - Ứng dụng: giả lập ảnh chụp lại cùng người (nghiêng, lệch khung, gần máy hơn).
+    - Cách khác: xu_ly_anh.can_chinh_anh (dùng OpenCV vì chỉ tạo dữ liệu thử).
+    """
     M = cv2.getRotationMatrix2D((XL.TAM_ANH, XL.TAM_ANH), goc, ti_le)
     M[:, 2] += (dx, dy)
     return cv2.warpAffine(rgb, M, (XL.CANH_ANH, XL.CANH_ANH), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
@@ -28,6 +34,12 @@ def bien_doi_affine(rgb, goc=0.0, ti_le=1.0, dx=0.0, dy=0.0):
 
 
 def bien_doi(rgb, kieu):
+    """
+    - File: danh_gia.py. Dùng để: tạo một biến thể ảnh theo kiểu cho trước.
+    - Dựa trên: 8 phép biến đổi (sáng/tối ±15%, xoay ±4°, dịch, phóng to 10%, nén JPG 40, tổng hợp).
+    - Ứng dụng: trả về (ảnh, chất lượng JPG) để làm ảnh truy vấn kiểm thử.
+    - Cách khác: thu thập nhiều ảnh chụp thực tế của cùng một người.
+    """
     f = rgb.astype(np.float64)
     if kieu == "sang":
         return np.clip(f * 1.15, 0, 255).astype(np.uint8), 95
@@ -52,6 +64,12 @@ def bien_doi(rgb, kieu):
 
 
 def vector_bien_the(tham_so):
+    """
+    - File: danh_gia.py. Dùng để: tạo 8 biến thể của một ảnh và trích vector đặc trưng.
+    - Dựa trên: lưu ảnh tạm, chạy xu_ly_mot_anh (B1–B6) rồi trich_vector đúng như truy vấn thật.
+    - Ứng dụng: hàm tác vụ cho mỗi tiến trình khi chạy song song 8 luồng.
+    - Cách khác: biến đổi trực tiếp trên vector (không kiểm tra được tiền xử lý).
+    """
     ma, thu_muc = tham_so
     rgb = TXL.doc_rgb(os.path.join(XL.THU_MUC_ANH_GOC, ma + ".jpg"))
     kq_ds = []
@@ -68,6 +86,12 @@ def vector_bien_the(tham_so):
 
 
 def chay():
+    """
+    - File: danh_gia.py. Dùng để: chạy phép thử đánh giá trên toàn bộ 8040 biến thể.
+    - Dựa trên: chạy Pool(8), tính hạng ảnh gốc theo D và ghi kết quả ra data/danh_gia.csv.
+    - Ứng dụng: đo tỉ lệ Top-1 (96,4%) và Top-5 (99,0%) của hệ thống.
+    - Cách khác: dùng precision/recall (không có nhãn đa ảnh mỗi người).
+    """
     ds_ma, X = TK.doc_vector_csdl()
     mn, mx = TK.doc_min_max()
     trong_so = TK.doc_trong_so()
@@ -96,6 +120,12 @@ def chay():
 
 
 def tong_ket():
+    """
+    - File: danh_gia.py. Dùng để: in bảng thống kê kết quả theo từng kiểu biến đổi.
+    - Dựa trên: đọc data/danh_gia.csv và tính % đạt, % hạng 1, % top-5, % top-10, hạng TB.
+    - Ứng dụng: xuất số liệu tổng hợp cho báo cáo.
+    - Cách khác: vẽ biểu đồ cột so sánh theo từng kiểu biến đổi.
+    """
     with open(TEP_KET_QUA, newline="") as f:
         ds_dong = list(csv.DictReader(f))
     print(f"{'kieu':10s} {'so':>5s} {'dat':>5s} {'hang1%':>7s} {'top5%':>6s} {'top10%':>7s} {'hangTB':>7s}")
